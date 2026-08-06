@@ -1,0 +1,167 @@
+<p-toolbar styleClass="mb-3">
+  <ng-template pTemplate="start">
+    <h2 class="m-0 text-2xl">Proyectos</h2>
+  </ng-template>
+  <ng-template pTemplate="end">
+    <button
+      pButton
+      type="button"
+      icon="pi pi-refresh"
+      label="Actualizar"
+      class="p-button-text mr-2"
+      (click)="loadProjects()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      icon="pi pi-plus"
+      label="Nuevo proyecto"
+      (click)="openCreateDialog()"
+    ></button>
+  </ng-template>
+</p-toolbar>
+
+<p-table
+  [value]="projects()"
+  [loading]="loading()"
+  [paginator]="true"
+  [rows]="10"
+  [rowsPerPageOptions]="[10, 25, 50]"
+  [rowHover]="true"
+  dataKey="id"
+  styleClass="p-datatable-sm"
+  currentPageReportTemplate="{first} - {last} de {totalRecords}"
+  [showCurrentPageReport]="true"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      <th>Proyecto</th>
+      <th class="text-center">Actividades</th>
+      <th class="text-right">BAC</th>
+      <th class="text-right">PV</th>
+      <th class="text-right">EV</th>
+      <th class="text-right">AC</th>
+      <th>CPI (costo)</th>
+      <th>SPI (cronograma)</th>
+      <th class="text-center">Acciones</th>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="body" let-project>
+    <tr>
+      <td>
+        <a [routerLink]="['/projects', project.id]" class="font-semibold text-primary no-underline">
+          {{ project.name }}
+        </a>
+        @if (project.description) {
+          <div class="text-sm text-color-secondary mt-1">{{ project.description }}</div>
+        }
+      </td>
+      <td class="text-center">{{ project.activities.length }}</td>
+      <td class="text-right">{{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}</td>
+      <td class="text-right">{{ project.consolidatedMetrics.plannedValue | number: '1.2-2' }}</td>
+      <td class="text-right">{{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}</td>
+      <td class="text-right">{{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}</td>
+      <td>
+        <evm-index-tag
+          [index]="project.consolidatedMetrics.costPerformanceIndex"
+          [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+        />
+      </td>
+      <td>
+        <evm-index-tag
+          [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+          [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+        />
+      </td>
+      <td class="text-center white-space-nowrap">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-chart-bar"
+          class="p-button-text p-button-sm"
+          pTooltip="Ver actividades e indicadores"
+          (click)="openDetail(project.id)"
+        ></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-pencil"
+          class="p-button-text p-button-sm"
+          pTooltip="Editar proyecto"
+          (click)="openEditDialog(project)"
+        ></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-trash"
+          class="p-button-text p-button-sm p-button-danger"
+          pTooltip="Eliminar proyecto"
+          (click)="confirmDelete(project)"
+        ></button>
+      </td>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td colspan="9" class="text-center p-5 text-color-secondary">
+        Aún no hay proyectos. Crea el primero para empezar a medir el valor ganado.
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [header]="editedProjectId() === null ? 'Nuevo proyecto' : 'Editar proyecto'"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+>
+  <form [formGroup]="projectForm" class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-2">
+      <label for="projectName" class="font-medium">Nombre</label>
+      <input
+        id="projectName"
+        pInputText
+        formControlName="name"
+        [maxlength]="nameMaxLength"
+        placeholder="Migración del core bancario"
+      />
+      @if (projectForm.controls.name.touched && projectForm.controls.name.invalid) {
+        <small class="p-error">El nombre es obligatorio (máximo {{ nameMaxLength }} caracteres).</small>
+      }
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="projectDescription" class="font-medium">Descripción</label>
+      <textarea
+        id="projectDescription"
+        pInputTextarea
+        formControlName="description"
+        rows="3"
+        [maxlength]="descriptionMaxLength"
+      ></textarea>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text"
+      (click)="dialogVisible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Guardar"
+      icon="pi pi-check"
+      [loading]="saving()"
+      (click)="save()"
+    ></button>
+  </ng-template>
+</p-dialog>

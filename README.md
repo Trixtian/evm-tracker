@@ -54,6 +54,29 @@ npm install
 npm start
 ```
 
+## Frontend routes
+
+| Route | View |
+|-------|------|
+| `/projects` | Project table with consolidated CPI and SPI tags |
+| `/projects/:projectId` | Activity management, per-activity indicators and the PV/EV/AC chart |
+
+## Frontend package layout
+
+```
+src/app
+├── core/         # HTTP services and the error interceptor
+│   ├── interceptors/  http-error.interceptor.ts
+│   └── services/      project.service.ts · activity.service.ts
+├── shared/       # Cross-cutting models and components
+│   ├── models/        project · activity · evm-metrics · api-error
+│   └── components/    evm-index-tag.component.ts
+└── features/projects/
+    ├── project-list/          # p-table of projects
+    ├── project-detail/        # activities CRUD + consolidated indicators
+    └── evm-comparison-chart/  # PV / EV / AC bar chart
+```
+
 ## Conventions
 
 - `PascalCase` for classes, interfaces, DTOs and entities; `camelCase` for variables, methods and properties.

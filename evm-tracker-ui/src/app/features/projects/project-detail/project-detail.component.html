@@ -1,0 +1,288 @@
+@if (project(); as currentProject) {
+  <p-toolbar styleClass="mb-3">
+    <ng-template pTemplate="start">
+      <button
+        pButton
+        type="button"
+        icon="pi pi-arrow-left"
+        class="p-button-text mr-2"
+        routerLink="/projects"
+        pTooltip="Volver al listado"
+      ></button>
+      <div>
+        <h2 class="m-0 text-2xl">{{ currentProject.name }}</h2>
+        @if (currentProject.description) {
+          <span class="text-sm text-color-secondary">{{ currentProject.description }}</span>
+        }
+      </div>
+    </ng-template>
+    <ng-template pTemplate="end">
+      <button
+        pButton
+        type="button"
+        icon="pi pi-plus"
+        label="Nueva actividad"
+        (click)="openCreateDialog()"
+      ></button>
+    </ng-template>
+  </p-toolbar>
+
+  <p-card header="Indicadores consolidados del proyecto" styleClass="mb-3">
+    <div class="grid">
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">BAC</div>
+        <div class="text-xl font-semibold">
+          {{ currentProject.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">PV</div>
+        <div class="text-xl font-semibold">
+          {{ currentProject.consolidatedMetrics.plannedValue | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">EV</div>
+        <div class="text-xl font-semibold">
+          {{ currentProject.consolidatedMetrics.earnedValue | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">AC</div>
+        <div class="text-xl font-semibold">
+          {{ currentProject.consolidatedMetrics.actualCost | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">CV / SV</div>
+        <div class="text-xl font-semibold">
+          {{ currentProject.consolidatedMetrics.costVariance | number: '1.2-2' }} /
+          {{ currentProject.consolidatedMetrics.scheduleVariance | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="col-6 md:col-3 lg:col-2">
+        <div class="text-sm text-color-secondary">EAC / VAC</div>
+        <div class="text-xl font-semibold">
+          {{ (currentProject.consolidatedMetrics.estimateAtCompletion | number: '1.2-2') ?? '—' }} /
+          {{ (currentProject.consolidatedMetrics.varianceAtCompletion | number: '1.2-2') ?? '—' }}
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mt-3">
+      <evm-index-tag
+        [index]="currentProject.consolidatedMetrics.costPerformanceIndex"
+        [label]="currentProject.consolidatedMetrics.costPerformanceStatusLabel"
+      />
+      <evm-index-tag
+        [index]="currentProject.consolidatedMetrics.schedulePerformanceIndex"
+        [label]="currentProject.consolidatedMetrics.schedulePerformanceStatusLabel"
+      />
+    </div>
+  </p-card>
+
+  @if (currentProject.activities.length > 0) {
+    <p-card header="Comparativa PV / EV / AC por actividad" styleClass="mb-3">
+      <evm-comparison-chart [activities]="currentProject.activities" />
+    </p-card>
+  }
+
+  <p-table
+    [value]="currentProject.activities"
+    [loading]="loading()"
+    [rowHover]="true"
+    dataKey="id"
+    styleClass="p-datatable-sm"
+  >
+    <ng-template pTemplate="caption">
+      <span class="font-semibold">Actividades</span>
+    </ng-template>
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Actividad</th>
+        <th class="text-right">BAC</th>
+        <th class="text-right">% plan.</th>
+        <th class="text-right">% real</th>
+        <th class="text-right">PV</th>
+        <th class="text-right">EV</th>
+        <th class="text-right">AC</th>
+        <th class="text-right">CV</th>
+        <th class="text-right">SV</th>
+        <th>CPI</th>
+        <th>SPI</th>
+        <th class="text-right">EAC</th>
+        <th class="text-center">Acciones</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-activity>
+      <tr>
+        <td class="font-medium">{{ activity.name }}</td>
+        <td class="text-right">{{ activity.budgetAtCompletion | number: '1.2-2' }}</td>
+        <td class="text-right">{{ activity.plannedProgressPercentage | number: '1.2-2' }}%</td>
+        <td class="text-right">{{ activity.actualProgressPercentage | number: '1.2-2' }}%</td>
+        <td class="text-right">{{ activity.metrics.plannedValue | number: '1.2-2' }}</td>
+        <td class="text-right">{{ activity.metrics.earnedValue | number: '1.2-2' }}</td>
+        <td class="text-right">{{ activity.metrics.actualCost | number: '1.2-2' }}</td>
+        <td class="text-right" [class.text-red-500]="activity.metrics.costVariance < 0">
+          {{ activity.metrics.costVariance | number: '1.2-2' }}
+        </td>
+        <td class="text-right" [class.text-red-500]="activity.metrics.scheduleVariance < 0">
+          {{ activity.metrics.scheduleVariance | number: '1.2-2' }}
+        </td>
+        <td>
+          <evm-index-tag
+            [index]="activity.metrics.costPerformanceIndex"
+            [label]="activity.metrics.costPerformanceStatusLabel"
+          />
+        </td>
+        <td>
+          <evm-index-tag
+            [index]="activity.metrics.schedulePerformanceIndex"
+            [label]="activity.metrics.schedulePerformanceStatusLabel"
+          />
+        </td>
+        <td class="text-right">
+          {{ (activity.metrics.estimateAtCompletion | number: '1.2-2') ?? '—' }}
+        </td>
+        <td class="text-center white-space-nowrap">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-pencil"
+            class="p-button-text p-button-sm"
+            pTooltip="Editar actividad"
+            (click)="openEditDialog(activity)"
+          ></button>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-trash"
+            class="p-button-text p-button-sm p-button-danger"
+            pTooltip="Eliminar actividad"
+            (click)="confirmDelete(activity)"
+          ></button>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="13" class="text-center p-5 text-color-secondary">
+          Este proyecto no tiene actividades. Agrega la primera para calcular sus indicadores.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+} @else if (!loading()) {
+  <div class="text-center p-6">
+    <i class="pi pi-exclamation-circle text-4xl text-color-secondary"></i>
+    <p class="text-color-secondary">No se pudo cargar el proyecto solicitado.</p>
+    <button pButton type="button" label="Volver al listado" routerLink="/projects"></button>
+  </div>
+}
+
+<p-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [header]="editedActivityId() === null ? 'Nueva actividad' : 'Editar actividad'"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem' }"
+>
+  <form [formGroup]="activityForm" class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-2">
+      <label for="activityName" class="font-medium">Nombre</label>
+      <input
+        id="activityName"
+        pInputText
+        formControlName="name"
+        [maxlength]="nameMaxLength"
+        placeholder="Scripts de migración de datos"
+      />
+      @if (activityForm.controls.name.touched && activityForm.controls.name.invalid) {
+        <small class="p-error">El nombre es obligatorio (máximo {{ nameMaxLength }} caracteres).</small>
+      }
+    </div>
+
+    <div class="grid">
+      <div class="col-12 md:col-6 flex flex-column gap-2">
+        <label for="budgetAtCompletion" class="font-medium">BAC · Presupuesto total</label>
+        <p-inputNumber
+          inputId="budgetAtCompletion"
+          formControlName="budgetAtCompletion"
+          mode="decimal"
+          [min]="minimumAmount"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+        />
+      </div>
+
+      <div class="col-12 md:col-6 flex flex-column gap-2">
+        <label for="actualCost" class="font-medium">AC · Costo real incurrido</label>
+        <p-inputNumber
+          inputId="actualCost"
+          formControlName="actualCost"
+          mode="decimal"
+          [min]="minimumAmount"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+        />
+      </div>
+
+      <div class="col-12 md:col-6 flex flex-column gap-2">
+        <label for="plannedProgressPercentage" class="font-medium">% avance planificado</label>
+        <p-inputNumber
+          inputId="plannedProgressPercentage"
+          formControlName="plannedProgressPercentage"
+          suffix="%"
+          mode="decimal"
+          [min]="minimumPercentage"
+          [max]="maximumPercentage"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+        />
+      </div>
+
+      <div class="col-12 md:col-6 flex flex-column gap-2">
+        <label for="actualProgressPercentage" class="font-medium">% avance real</label>
+        <p-inputNumber
+          inputId="actualProgressPercentage"
+          formControlName="actualProgressPercentage"
+          suffix="%"
+          mode="decimal"
+          [min]="minimumPercentage"
+          [max]="maximumPercentage"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+        />
+      </div>
+    </div>
+
+    @if (activityForm.touched && activityForm.invalid) {
+      <small class="p-error">
+        Revisa los importes: no pueden ser negativos y los porcentajes van de
+        {{ minimumPercentage }} a {{ maximumPercentage }}.
+      </small>
+    }
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text"
+      (click)="dialogVisible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Guardar"
+      icon="pi pi-check"
+      [loading]="saving()"
+      (click)="save()"
+    ></button>
+  </ng-template>
+</p-dialog>

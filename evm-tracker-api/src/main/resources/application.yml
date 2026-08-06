@@ -22,11 +22,6 @@ spring:
         format_sql: true
     show-sql: false
 
-  web:
-    resources:
-      # Angular assets are packaged into the jar by the Docker build.
-      static-locations: classpath:/static/
-
 server:
   port: ${SERVER_PORT:8080}
   error:
