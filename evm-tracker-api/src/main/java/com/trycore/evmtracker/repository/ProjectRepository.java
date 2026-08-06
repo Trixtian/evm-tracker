@@ -18,6 +18,4 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     @EntityGraph(attributePaths = "activities")
     Optional<Project> findWithActivitiesById(Long id);
-
-    boolean existsByNameIgnoreCase(String name);
 }

@@ -15,8 +15,4 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     // Ownership check for nested routes: an activity must belong to the project in the path.
     Optional<Activity> findByIdAndProjectId(Long id, Long projectId);
-
-    boolean existsByIdAndProjectId(Long id, Long projectId);
-
-    long countByProjectId(Long projectId);
 }
