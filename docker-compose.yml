@@ -1,0 +1,44 @@
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: evm-tracker-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-evmtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-evmtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-evmtracker}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-evmtracker} -d ${POSTGRES_DB:-evmtracker}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - evm-tracker-network
+
+  app-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: evm-tracker-app
+    # Hibernate would fail on startup if the database is not accepting connections yet.
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-evmtracker}
+      DATABASE_USERNAME: ${POSTGRES_USER:-evmtracker}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-evmtracker}
+    ports:
+      - "8080:8080"
+    networks:
+      - evm-tracker-network
+
+volumes:
+  postgres-data:
+
+networks:
+  evm-tracker-network:
+    driver: bridge

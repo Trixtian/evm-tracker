@@ -1,0 +1,16 @@
+.env
+
+# Backend
+evm-tracker-api/target/
+evm-tracker-api/src/main/resources/static/*
+!evm-tracker-api/src/main/resources/static/.gitkeep
+
+# Frontend
+evm-tracker-ui/node_modules/
+evm-tracker-ui/dist/
+evm-tracker-ui/.angular/
+
+# IDE
+.idea/
+.vscode/
+*.iml

@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: evm-tracker-api
+
+  datasource:
+    # Defaults target a local Postgres; Docker Compose overrides them via environment variables.
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/evmtracker}
+    username: ${DATABASE_USERNAME:evmtracker}
+    password: ${DATABASE_PASSWORD:evmtracker}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+
+  web:
+    resources:
+      # Angular assets are packaged into the jar by the Docker build.
+      static-locations: classpath:/static/
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    com.trycore.evmtracker: INFO

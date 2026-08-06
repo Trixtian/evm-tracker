@@ -1,0 +1,22 @@
+package com.trycore.evmtracker.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.trycore.evmtracker.entity.Activity;
+
+@Repository
+public interface ActivityRepository extends JpaRepository<Activity, Long> {
+
+    List<Activity> findByProjectId(Long projectId);
+
+    // Ownership check for nested routes: an activity must belong to the project in the path.
+    Optional<Activity> findByIdAndProjectId(Long id, Long projectId);
+
+    boolean existsByIdAndProjectId(Long id, Long projectId);
+
+    long countByProjectId(Long projectId);
+}
