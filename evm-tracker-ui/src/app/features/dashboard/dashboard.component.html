@@ -1,0 +1,161 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Hola, {{ displayName() }}</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          @if (isAdmin()) {
+            Resumen consolidado de todos los proyectos del portafolio.
+          } @else {
+            Resumen de los proyectos de los que eres responsable.
+          }
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined"
+          (click)="loadProjects()"
+        ></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-folder"
+          label="Ver proyectos"
+          routerLink="/projects"
+        ></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="col-6 lg:col-3">
+      <div class="surface-card border-round-xl shadow-2 p-4 h-full">
+        <div class="text-sm text-color-secondary">Proyectos</div>
+        <div class="text-3xl font-semibold mt-1">{{ summary().projectCount }}</div>
+        <div class="text-sm text-color-secondary mt-2">
+          {{ summary().activityCount }} actividad(es)
+        </div>
+      </div>
+    </div>
+    <div class="col-6 lg:col-3">
+      <div class="surface-card border-round-xl shadow-2 p-4 h-full">
+        <div class="text-sm text-color-secondary">BAC total</div>
+        <div class="text-3xl font-semibold mt-1 evm-numeric">
+          {{ summary().budgetAtCompletion | number: '1.0-0' }}
+        </div>
+        <div class="text-sm text-color-secondary mt-2 evm-numeric">
+          AC {{ summary().actualCost | number: '1.0-0' }}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 lg:col-3">
+      <div class="surface-card border-round-xl shadow-2 p-4 h-full">
+        <div class="text-sm text-color-secondary">CPI del portafolio</div>
+        <div class="mt-2">
+          <evm-index-tag
+            [index]="summary().costPerformanceIndex"
+            [label]="summary().projectsOverBudget + ' sobre presupuesto'"
+          />
+        </div>
+        <div class="text-sm text-color-secondary mt-2 evm-numeric">
+          EV {{ summary().earnedValue | number: '1.0-0' }}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 lg:col-3">
+      <div class="surface-card border-round-xl shadow-2 p-4 h-full">
+        <div class="text-sm text-color-secondary">SPI del portafolio</div>
+        <div class="mt-2">
+          <evm-index-tag
+            [index]="summary().schedulePerformanceIndex"
+            [label]="summary().projectsBehindSchedule + ' atrasados'"
+          />
+        </div>
+        <div class="text-sm text-color-secondary mt-2 evm-numeric">
+          PV {{ summary().plannedValue | number: '1.0-0' }}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <h2 class="mt-0 mb-1 text-lg font-semibold">Proyectos que requieren atención</h2>
+    <p class="mt-0 mb-3 text-sm text-color-secondary">
+      Ordenados por el peor desempeño combinado de costo y cronograma.
+    </p>
+
+    <p-table
+      [value]="needsAttention()"
+      [loading]="loading()"
+      [rowHover]="true"
+      dataKey="id"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width: 16rem">Proyecto</th>
+          <th class="text-right">BAC</th>
+          <th class="text-right">EV</th>
+          <th class="text-right">AC</th>
+          <th style="min-width: 12rem">CPI</th>
+          <th style="min-width: 12rem">SPI</th>
+          <th class="text-center">Acción</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-project>
+        <tr>
+          <td class="font-medium">{{ project.name }}</td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}
+          </td>
+          <td>
+            <evm-index-tag
+              [index]="project.consolidatedMetrics.costPerformanceIndex"
+              [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+            />
+          </td>
+          <td>
+            <evm-index-tag
+              [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+              [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+            />
+          </td>
+          <td class="text-center">
+            <button
+              pButton
+              type="button"
+              icon="pi pi-list-check"
+              label="Gestionar"
+              class="p-button-sm p-button-outlined"
+              [routerLink]="['/projects', project.id]"
+            ></button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7">
+            <div class="flex flex-column align-items-center gap-2 p-5 text-center">
+              <i class="pi pi-check-circle text-4xl text-green-500"></i>
+              <div class="text-color-secondary">
+                Ningún proyecto está por debajo de lo planificado.
+              </div>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</div>

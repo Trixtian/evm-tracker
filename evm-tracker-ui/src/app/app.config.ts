@@ -8,6 +8,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { APP_ROUTES } from './app.routes';
 import { httpErrorInterceptor } from './core/interceptors/http-error.interceptor';
+import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 
 // Amount and percentage formatting must match the Spanish status labels served by the API.
 registerLocaleData(localeEs);
@@ -16,7 +17,11 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // withComponentInputBinding lets route params arrive as component inputs.
     provideRouter(APP_ROUTES, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([httpErrorInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      // Order matters: the token is attached first, then failures are translated.
+      withInterceptors([jwtInterceptor, httpErrorInterceptor])
+    ),
     // PrimeNG overlays and table transitions rely on Angular animations.
     provideAnimations(),
     MessageService,

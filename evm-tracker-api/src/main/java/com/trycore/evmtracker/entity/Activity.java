@@ -3,12 +3,18 @@ package com.trycore.evmtracker.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.CreationTimestamp;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import com.trycore.evmtracker.common.DomainConstants;
+import com.trycore.evmtracker.common.SecurityConstants;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -26,6 +32,7 @@ import lombok.ToString;
 
 @Entity
 @Table(name = "activities")
+@EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
 @Builder
@@ -50,6 +57,14 @@ public class Activity {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
+    /**
+     * Who is responsible for the work. Informational: visibility is decided by the
+     * owner of the parent project, so an assignment never widens access on its own.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_to_id")
+    private User assignedTo;
+
     /** Budget At Completion (BAC): total planned budget for this activity. */
     @Column(name = "budget_at_completion", nullable = false,
             precision = DomainConstants.MONETARY_PRECISION, scale = DomainConstants.MONETARY_SCALE)
@@ -70,7 +85,20 @@ public class Activity {
             precision = DomainConstants.MONETARY_PRECISION, scale = DomainConstants.MONETARY_SCALE)
     private BigDecimal actualCost;
 
-    @CreationTimestamp
+    @CreatedBy
+    @Column(name = "created_by", updatable = false, length = SecurityConstants.USERNAME_MAX_LENGTH)
+    private String createdBy;
+
+    /** Kept as created_at to preserve the published API field name. */
+    @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @LastModifiedBy
+    @Column(name = "last_modified_by", length = SecurityConstants.USERNAME_MAX_LENGTH)
+    private String lastModifiedBy;
+
+    @LastModifiedDate
+    @Column(name = "last_modified_at")
+    private LocalDateTime lastModifiedAt;
 }

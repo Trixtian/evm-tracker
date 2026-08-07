@@ -30,6 +30,12 @@ public class ActivityEvmResponseDTO {
 
     private BigDecimal actualCost;
 
+    private Long assignedUserId;
+
+    private String assignedUsername;
+
+    private String createdBy;
+
     private LocalDateTime createdAt;
 
     private EvmMetricsDTO metrics;

@@ -42,6 +42,11 @@ public class EvmCalculationService {
                 .plannedProgressPercentage(toAmount(activity.getPlannedProgressPercentage()))
                 .actualProgressPercentage(toAmount(activity.getActualProgressPercentage()))
                 .actualCost(actualCost)
+                .assignedUserId(activity.getAssignedTo() == null ? null : activity.getAssignedTo().getId())
+                .assignedUsername(activity.getAssignedTo() == null
+                        ? null
+                        : activity.getAssignedTo().getUsername())
+                .createdBy(activity.getCreatedBy())
                 .createdAt(activity.getCreatedAt())
                 .metrics(buildMetrics(budgetAtCompletion, actualCost, plannedValue, earnedValue))
                 .build();
@@ -63,6 +68,8 @@ public class EvmCalculationService {
                 .id(project.getId())
                 .name(project.getName())
                 .description(project.getDescription())
+                .ownerUsername(project.getOwner() == null ? null : project.getOwner().getUsername())
+                .createdBy(project.getCreatedBy())
                 .createdAt(project.getCreatedAt())
                 .activities(calculatedActivities)
                 .consolidatedMetrics(consolidate(calculatedActivities))
@@ -72,8 +79,11 @@ public class EvmCalculationService {
     /**
      * Project indicators are recomputed from the summed base values rather than
      * averaged from the activity indices, which would weight small activities equally.
+     *
+     * Public because a collaborator only sees part of a project, and the indicators shown
+     * must describe exactly the activities on screen: the caller re-consolidates the subset.
      */
-    private EvmMetricsDTO consolidate(List<ActivityEvmResponseDTO> calculatedActivities) {
+    public EvmMetricsDTO consolidate(List<ActivityEvmResponseDTO> calculatedActivities) {
         BigDecimal totalBudgetAtCompletion = EvmConstants.ZERO_AMOUNT;
         BigDecimal totalActualCost = EvmConstants.ZERO_AMOUNT;
         BigDecimal totalPlannedValue = EvmConstants.ZERO_AMOUNT;

@@ -1,6 +1,43 @@
+/* Overrides the PrimeNG theme font, which is loaded before this file in angular.json. */
+:root {
+  --font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+html {
+  font-size: 15px;
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
   font-family: var(--font-family);
+  background: var(--surface-ground);
+  color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Keeps content from stretching edge to edge on wide monitors. */
+.evm-page {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* Numeric columns read better aligned on the decimal point. */
+.evm-numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.p-datatable .p-datatable-thead > tr > th {
+  background: var(--surface-50);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
 }

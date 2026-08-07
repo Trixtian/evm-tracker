@@ -8,9 +8,11 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 
+import { AuthService } from '../../../core/services/auth.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { EvmIndexTagComponent } from '../../../shared/components/evm-index-tag.component';
 import { ProjectEvm, ProjectRequest } from '../../../shared/models/project.model';
@@ -31,6 +33,7 @@ const TOAST_LIFETIME_MILLISECONDS = 4000;
     DialogModule,
     InputTextModule,
     InputTextareaModule,
+    TagModule,
     ToolbarModule,
     TooltipModule,
     EvmIndexTagComponent
@@ -43,6 +46,9 @@ export class ProjectListComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+
+  /** Only an ADMIN sees projects from other people, so only they need the owner column. */
+  protected readonly isAdmin = inject(AuthService).isAdmin;
 
   protected readonly projects = signal<ProjectEvm[]>([]);
   protected readonly loading = signal(false);

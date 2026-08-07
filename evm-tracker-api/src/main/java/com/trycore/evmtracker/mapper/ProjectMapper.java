@@ -18,6 +18,7 @@ public class ProjectMapper {
 
     private final ActivityMapper activityMapper;
 
+    /** The owner is attached by the service, which knows the authenticated user. */
     public Project toEntity(ProjectRequestDTO request) {
         Project project = new Project();
         applyRequest(project, request);
@@ -39,7 +40,11 @@ public class ProjectMapper {
                 .id(project.getId())
                 .name(project.getName())
                 .description(project.getDescription())
+                .ownerUsername(project.getOwner() == null ? null : project.getOwner().getUsername())
+                .createdBy(project.getCreatedBy())
                 .createdAt(project.getCreatedAt())
+                .lastModifiedBy(project.getLastModifiedBy())
+                .lastModifiedAt(project.getLastModifiedAt())
                 .activities(activities)
                 .build();
     }

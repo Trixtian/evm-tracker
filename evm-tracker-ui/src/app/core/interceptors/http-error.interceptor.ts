@@ -1,14 +1,17 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpStatusCode } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
 
 import { ApiError } from '../../shared/models/api-error.model';
+import { AuthService } from '../services/auth.service';
 
 const TOAST_LIFETIME_MILLISECONDS = 6000;
 const NETWORK_ERROR_STATUS = 0;
 const NETWORK_ERROR_MESSAGE = 'No se pudo contactar con el servidor';
 const UNKNOWN_ERROR_MESSAGE = 'Ocurrió un error inesperado';
+const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró. Vuelve a iniciar sesión';
+const LOGIN_ENDPOINT = '/auth/login';
 
 /**
  * Single place where API failures become user-visible feedback.
@@ -16,13 +19,22 @@ const UNKNOWN_ERROR_MESSAGE = 'Ocurrió un error inesperado';
  */
 export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
   const messageService = inject(MessageService);
+  const authService = inject(AuthService);
 
   return next(request).pipe(
     catchError((response: HttpErrorResponse) => {
+      // A 401 on anything other than the login form means the stored token is no longer valid.
+      const sessionExpired =
+        response.status === HttpStatusCode.Unauthorized && !request.url.includes(LOGIN_ENDPOINT);
+
+      if (sessionExpired) {
+        authService.logout();
+      }
+
       messageService.add({
         severity: 'error',
         summary: `Error ${response.status || ''}`.trim(),
-        detail: describe(response),
+        detail: sessionExpired ? SESSION_EXPIRED_MESSAGE : describe(response),
         life: TOAST_LIFETIME_MILLISECONDS
       });
       return throwError(() => response);

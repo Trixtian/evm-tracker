@@ -14,6 +14,28 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
 
+security:
+  jwt:
+    # Test-only signing key. Long enough for HS256 and never used outside the suite.
+    secret: integration-test-signing-key-that-is-long-enough
+    expiration: 1h
+    issuer: evm-tracker-test
+
+  default-users:
+    admin:
+      username: test-admin
+      password: test-admin-password
+      full-name: Test Admin
+    gestor:
+      username: test-gestor
+      password: test-gestor-password
+      full-name: Test Gestor
+
+evm:
+  demo-data:
+    # Tests build their own fixtures; the demo dataset would make them non-deterministic.
+    enabled: false
+
 logging:
   level:
     com.trycore.evmtracker: WARN

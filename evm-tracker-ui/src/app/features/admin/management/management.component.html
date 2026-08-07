@@ -1,0 +1,232 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <h1 class="m-0 text-3xl font-semibold">Administración</h1>
+    <p class="mt-2 mb-0 text-color-secondary line-height-3">
+      Vista global del portafolio y gestión de cuentas. Solo accesible con rol
+      <span class="font-medium">ADMIN</span>.
+    </p>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <p-tabView>
+      <p-tabPanel header="Usuarios y roles" leftIcon="pi pi-users">
+        <div class="flex justify-content-end gap-2 mb-3">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-refresh"
+            label="Actualizar"
+            class="p-button-outlined p-button-sm"
+            (click)="loadUsers()"
+          ></button>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-user-plus"
+            label="Nuevo usuario"
+            class="p-button-sm"
+            (click)="openCreateDialog()"
+          ></button>
+        </div>
+
+        <p-table
+          [value]="users()"
+          [loading]="loadingUsers()"
+          [rowHover]="true"
+          dataKey="id"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Usuario</th>
+              <th>Nombre</th>
+              <th>Rol actual</th>
+              <th style="min-width: 16rem">Cambiar rol</th>
+              <th>Creado por</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-user>
+            <tr>
+              <td class="font-medium">{{ user.username }}</td>
+              <td>{{ user.fullName ?? '—' }}</td>
+              <td>
+                <p-tag
+                  [value]="user.role"
+                  [severity]="user.role === 'ADMIN' ? 'danger' : 'info'"
+                  [rounded]="true"
+                />
+              </td>
+              <td>
+                <p-dropdown
+                  [options]="roleOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="user.role"
+                  [ngModelOptions]="{ standalone: true }"
+                  (onChange)="changeRole(user, $event.value)"
+                  styleClass="w-full"
+                />
+              </td>
+              <td class="text-color-secondary">{{ user.createdBy ?? '—' }}</td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="text-center p-5 text-color-secondary">
+                No hay usuarios registrados.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-tabPanel>
+
+      <p-tabPanel header="Todos los proyectos" leftIcon="pi pi-folder">
+        <div class="flex justify-content-end mb-3">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-refresh"
+            label="Actualizar"
+            class="p-button-outlined p-button-sm"
+            (click)="loadProjects()"
+          ></button>
+        </div>
+
+        <p-table
+          [value]="projects()"
+          [loading]="loadingProjects()"
+          [rowHover]="true"
+          [paginator]="true"
+          [rows]="10"
+          dataKey="id"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="min-width: 16rem">Proyecto</th>
+              <th>Responsable</th>
+              <th class="text-center">Actividades</th>
+              <th class="text-right">BAC</th>
+              <th style="min-width: 12rem">CPI</th>
+              <th style="min-width: 12rem">SPI</th>
+              <th class="text-center">Acción</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-project>
+            <tr>
+              <td class="font-medium">{{ project.name }}</td>
+              <td>{{ project.ownerUsername ?? '—' }}</td>
+              <td class="text-center">{{ project.activities.length }}</td>
+              <td class="text-right evm-numeric">
+                {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+              </td>
+              <td>
+                <evm-index-tag
+                  [index]="project.consolidatedMetrics.costPerformanceIndex"
+                  [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+                />
+              </td>
+              <td>
+                <evm-index-tag
+                  [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+                  [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+                />
+              </td>
+              <td class="text-center">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-list-check"
+                  label="Gestionar"
+                  class="p-button-sm p-button-outlined"
+                  [routerLink]="['/projects', project.id]"
+                ></button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7" class="text-center p-5 text-color-secondary">
+                No hay proyectos en el portafolio.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-tabPanel>
+    </p-tabView>
+  </section>
+</div>
+
+<p-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  header="Nuevo usuario"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '92vw' }"
+>
+  <form [formGroup]="userForm" class="flex flex-column gap-4 pt-2">
+    <div class="flex flex-column gap-2">
+      <label for="newUsername" class="font-medium">Usuario</label>
+      <input id="newUsername" pInputText formControlName="username" placeholder="laura.gomez" />
+      @if (userForm.controls.username.touched && userForm.controls.username.invalid) {
+        <small class="p-error">El usuario es obligatorio.</small>
+      }
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="newPassword" class="font-medium">Contraseña</label>
+      <p-password
+        inputId="newPassword"
+        formControlName="password"
+        [toggleMask]="true"
+        styleClass="w-full"
+        inputStyleClass="w-full"
+      />
+      @if (userForm.controls.password.touched && userForm.controls.password.invalid) {
+        <small class="p-error">Mínimo {{ passwordMinLength }} caracteres.</small>
+      }
+      <small class="text-color-secondary">Se almacena solo como hash BCrypt.</small>
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="newFullName" class="font-medium">Nombre completo</label>
+      <input id="newFullName" pInputText formControlName="fullName" placeholder="Laura Gómez" />
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="newRole" class="font-medium">Rol</label>
+      <p-dropdown
+        inputId="newRole"
+        formControlName="role"
+        [options]="roleOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      />
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text"
+      (click)="dialogVisible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Crear usuario"
+      icon="pi pi-check"
+      [loading]="saving()"
+      (click)="createUser()"
+    ></button>
+  </ng-template>
+</p-dialog>

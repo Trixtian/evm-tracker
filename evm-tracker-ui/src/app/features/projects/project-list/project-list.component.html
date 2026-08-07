@@ -1,116 +1,178 @@
-<p-toolbar styleClass="mb-3">
-  <ng-template pTemplate="start">
-    <h2 class="m-0 text-2xl">Proyectos</h2>
-  </ng-template>
-  <ng-template pTemplate="end">
-    <button
-      pButton
-      type="button"
-      icon="pi pi-refresh"
-      label="Actualizar"
-      class="p-button-text mr-2"
-      (click)="loadProjects()"
-    ></button>
-    <button
-      pButton
-      type="button"
-      icon="pi pi-plus"
-      label="Nuevo proyecto"
-      (click)="openCreateDialog()"
-    ></button>
-  </ng-template>
-</p-toolbar>
-
-<p-table
-  [value]="projects()"
-  [loading]="loading()"
-  [paginator]="true"
-  [rows]="10"
-  [rowsPerPageOptions]="[10, 25, 50]"
-  [rowHover]="true"
-  dataKey="id"
-  styleClass="p-datatable-sm"
-  currentPageReportTemplate="{first} - {last} de {totalRecords}"
-  [showCurrentPageReport]="true"
->
-  <ng-template pTemplate="header">
-    <tr>
-      <th>Proyecto</th>
-      <th class="text-center">Actividades</th>
-      <th class="text-right">BAC</th>
-      <th class="text-right">PV</th>
-      <th class="text-right">EV</th>
-      <th class="text-right">AC</th>
-      <th>CPI (costo)</th>
-      <th>SPI (cronograma)</th>
-      <th class="text-center">Acciones</th>
-    </tr>
-  </ng-template>
-
-  <ng-template pTemplate="body" let-project>
-    <tr>
-      <td>
-        <a [routerLink]="['/projects', project.id]" class="font-semibold text-primary no-underline">
-          {{ project.name }}
-        </a>
-        @if (project.description) {
-          <div class="text-sm text-color-secondary mt-1">{{ project.description }}</div>
-        }
-      </td>
-      <td class="text-center">{{ project.activities.length }}</td>
-      <td class="text-right">{{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}</td>
-      <td class="text-right">{{ project.consolidatedMetrics.plannedValue | number: '1.2-2' }}</td>
-      <td class="text-right">{{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}</td>
-      <td class="text-right">{{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}</td>
-      <td>
-        <evm-index-tag
-          [index]="project.consolidatedMetrics.costPerformanceIndex"
-          [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
-        />
-      </td>
-      <td>
-        <evm-index-tag
-          [index]="project.consolidatedMetrics.schedulePerformanceIndex"
-          [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
-        />
-      </td>
-      <td class="text-center white-space-nowrap">
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Proyectos</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          Indicadores de valor ganado consolidados por proyecto. Entra a un proyecto con
+          <span class="font-medium">Gestionar actividades</span> para cargar su BAC, avances y costos.
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
         <button
           pButton
           type="button"
-          icon="pi pi-chart-bar"
-          class="p-button-text p-button-sm"
-          pTooltip="Ver actividades e indicadores"
-          (click)="openDetail(project.id)"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined"
+          (click)="loadProjects()"
         ></button>
         <button
           pButton
           type="button"
-          icon="pi pi-pencil"
-          class="p-button-text p-button-sm"
-          pTooltip="Editar proyecto"
-          (click)="openEditDialog(project)"
+          icon="pi pi-plus"
+          label="Nuevo proyecto"
+          (click)="openCreateDialog()"
         ></button>
-        <button
-          pButton
-          type="button"
-          icon="pi pi-trash"
-          class="p-button-text p-button-sm p-button-danger"
-          pTooltip="Eliminar proyecto"
-          (click)="confirmDelete(project)"
-        ></button>
-      </td>
-    </tr>
-  </ng-template>
+      </div>
+    </div>
+  </section>
 
-  <ng-template pTemplate="emptymessage">
-    <tr>
-      <td colspan="9" class="text-center p-5 text-color-secondary">
-        Aún no hay proyectos. Crea el primero para empezar a medir el valor ganado.
-      </td>
-    </tr>
-  </ng-template>
-</p-table>
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <p-table
+      [value]="projects()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      [rowHover]="true"
+      dataKey="id"
+      styleClass="p-datatable-sm"
+      currentPageReportTemplate="{first} - {last} de {totalRecords}"
+      [showCurrentPageReport]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width: 18rem">Proyecto</th>
+          @if (isAdmin()) {
+            <th style="min-width: 9rem">Responsable</th>
+          }
+          <th class="text-center">Actividades</th>
+          <th class="text-right">BAC</th>
+          <th class="text-right">PV</th>
+          <th class="text-right">EV</th>
+          <th class="text-right">AC</th>
+          <th style="min-width: 12rem">CPI · costo</th>
+          <th style="min-width: 12rem">SPI · cronograma</th>
+          <th class="text-center" style="min-width: 17rem">Acciones</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-project>
+        <tr>
+          <td>
+            <a
+              [routerLink]="['/projects', project.id]"
+              class="font-semibold text-primary no-underline"
+            >
+              {{ project.name }}
+            </a>
+            @if (project.accessLevel === 'COLLABORATOR') {
+              <p-tag
+                value="Colaborador"
+                severity="info"
+                icon="pi pi-users"
+                [rounded]="true"
+                styleClass="ml-2"
+              />
+            }
+            @if (project.description) {
+              <div class="text-sm text-color-secondary mt-1 line-height-3">
+                {{ project.description }}
+              </div>
+            }
+          </td>
+          @if (isAdmin()) {
+            <td class="text-color-secondary">{{ project.ownerUsername ?? '—' }}</td>
+          }
+          <td class="text-center">
+            <span class="surface-100 border-round px-2 py-1 text-sm font-medium">
+              {{ project.activities.length }}
+            </span>
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.plannedValue | number: '1.2-2' }}
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}
+          </td>
+          <td class="text-right evm-numeric">
+            {{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}
+          </td>
+          <td>
+            <evm-index-tag
+              [index]="project.consolidatedMetrics.costPerformanceIndex"
+              [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+            />
+          </td>
+          <td>
+            <evm-index-tag
+              [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+              [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+            />
+          </td>
+          <td class="text-center white-space-nowrap">
+            <button
+              pButton
+              type="button"
+              icon="pi pi-list-check"
+              [label]="project.canManageProject ? 'Gestionar actividades' : 'Ver mis actividades'"
+              class="p-button-sm mr-2"
+              (click)="openDetail(project.id)"
+            ></button>
+            <!-- Editing and deleting only exist for the owner and for an administrator. -->
+            @if (project.canManageProject) {
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                class="p-button-text p-button-sm p-button-rounded"
+                pTooltip="Editar nombre y descripción"
+                tooltipPosition="top"
+                (click)="openEditDialog(project)"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                class="p-button-text p-button-sm p-button-rounded p-button-danger"
+                pTooltip="Eliminar proyecto"
+                tooltipPosition="top"
+                (click)="confirmDelete(project)"
+              ></button>
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="isAdmin() ? 10 : 9">
+            <div class="flex flex-column align-items-center gap-3 p-6 text-center">
+              <i class="pi pi-folder-open text-5xl text-color-secondary"></i>
+              <div>
+                <div class="text-lg font-medium">Aún no hay proyectos</div>
+                <div class="text-color-secondary mt-1">
+                  Crea el primero y luego agrega sus actividades para calcular el valor ganado.
+                </div>
+              </div>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-plus"
+                label="Nuevo proyecto"
+                (click)="openCreateDialog()"
+              ></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</div>
 
 <p-dialog
   [visible]="dialogVisible()"
@@ -118,9 +180,10 @@
   [header]="editedProjectId() === null ? 'Nuevo proyecto' : 'Editar proyecto'"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: '32rem' }"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '92vw' }"
 >
-  <form [formGroup]="projectForm" class="flex flex-column gap-3 pt-2">
+  <form [formGroup]="projectForm" class="flex flex-column gap-4 pt-2">
     <div class="flex flex-column gap-2">
       <label for="projectName" class="font-medium">Nombre</label>
       <input
@@ -143,7 +206,17 @@
         formControlName="description"
         rows="3"
         [maxlength]="descriptionMaxLength"
+        placeholder="Objetivo y alcance del proyecto"
       ></textarea>
+    </div>
+
+    <div class="flex align-items-start gap-2 surface-100 border-round p-3">
+      <i class="pi pi-info-circle text-primary mt-1"></i>
+      <small class="text-color-secondary line-height-3">
+        El proyecto solo guarda nombre y descripción. Los datos numéricos —BAC, avance planificado,
+        avance real y costo real— se cargan por actividad desde
+        <span class="font-medium">Gestionar actividades</span>.
+      </small>
     </div>
   </form>
 

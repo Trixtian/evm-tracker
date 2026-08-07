@@ -52,6 +52,11 @@ public class ActivityController {
     private static final String PROJECT_NOT_FOUND_DESCRIPTION = "No project exists with that identifier";
     private static final String ACTIVITY_NOT_FOUND_DESCRIPTION =
             "No activity with that identifier belongs to the given project";
+    private static final String NOT_ASSIGNED_DESCRIPTION =
+            "The caller only collaborates on this project, and this activity is assigned to "
+                    + "somebody else";
+    private static final String CANNOT_DELETE_DESCRIPTION =
+            "Only the owner of the project or an administrator can delete an activity";
 
     private final ActivityService activityService;
 
@@ -83,8 +88,9 @@ public class ActivityController {
 
     @GetMapping
     @Operation(summary = "List the activities of a project with their EVM indicators",
-            description = "Returns every activity of the project, each one carrying its own "
-                    + "PV, EV, CV, SV, CPI, SPI, EAC and VAC.")
+            description = "Returns every activity of the project for its owner and for an ADMIN, "
+                    + "each one carrying its own PV, EV, CV, SV, CPI, SPI, EAC and VAC. "
+                    + "A collaborator only receives the activities assigned to them.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Activities returned, possibly an empty list",
                     content = @Content(array = @ArraySchema(
@@ -107,6 +113,8 @@ public class ActivityController {
                     content = @Content(schema = @Schema(implementation = ActivityEvmResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "An identifier in the path is not a number",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = NOT_ASSIGNED_DESCRIPTION,
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = ACTIVITY_NOT_FOUND_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
@@ -120,12 +128,16 @@ public class ActivityController {
 
     @PutMapping(value = ACTIVITY_ID_PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Update an activity",
-            description = "Replaces the name and the four EVM inputs of an existing activity. "
-                    + "The activity cannot be moved to a different project.")
+            description = "Replaces the name, the four EVM inputs and the assignee of an existing "
+                    + "activity. The activity cannot be moved to a different project. A collaborator "
+                    + "may only update the activities assigned to them, and handing one over ends "
+                    + "their access to it.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Activity updated",
                     content = @Content(schema = @Schema(implementation = ActivityResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = INVALID_BODY_DESCRIPTION,
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = NOT_ASSIGNED_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = ACTIVITY_NOT_FOUND_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
@@ -145,6 +157,8 @@ public class ActivityController {
             description = "Removes the activity from the project. The project itself is not affected.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Activity deleted", content = @Content),
+            @ApiResponse(responseCode = "403", description = CANNOT_DELETE_DESCRIPTION,
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = ACTIVITY_NOT_FOUND_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })

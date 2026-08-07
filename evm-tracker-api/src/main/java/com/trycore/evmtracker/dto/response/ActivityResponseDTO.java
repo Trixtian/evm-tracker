@@ -32,5 +32,15 @@ public class ActivityResponseDTO {
     @Schema(description = "AC: cost incurred to date")
     private BigDecimal actualCost;
 
+    private Long assignedUserId;
+
+    private String assignedUsername;
+
+    private String createdBy;
+
     private LocalDateTime createdAt;
+
+    private String lastModifiedBy;
+
+    private LocalDateTime lastModifiedAt;
 }

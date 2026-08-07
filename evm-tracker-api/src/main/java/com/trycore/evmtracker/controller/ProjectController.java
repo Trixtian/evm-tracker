@@ -45,7 +45,11 @@ public class ProjectController {
     private static final String PROJECT_ID_PATH = "/{projectId}";
     private static final String PROJECT_ID_DESCRIPTION = "Identifier of the project";
     private static final String PROJECT_ID_EXAMPLE = "1";
-    private static final String NOT_FOUND_DESCRIPTION = "No project exists with that identifier";
+    private static final String NOT_FOUND_DESCRIPTION =
+            "No project exists with that identifier, or the caller has no access to it at all. "
+                    + "A 404 is used instead of a 403 so nobody can enumerate other people's projects";
+    private static final String NOT_MANAGER_DESCRIPTION =
+            "The caller only collaborates on this project and cannot modify or delete it";
     private static final String INVALID_BODY_DESCRIPTION =
             "The name is blank or a field exceeds its maximum length";
 
@@ -72,9 +76,11 @@ public class ProjectController {
     }
 
     @GetMapping
-    @Operation(summary = "List every project with its EVM indicators",
-            description = "Returns all projects. Each one carries its activities and the consolidated "
-                    + "indicators, recomputed from the summed BAC, AC, PV and EV of those activities.")
+    @Operation(summary = "List the projects visible to the caller, with their EVM indicators",
+            description = "An ADMIN gets every project. A GESTOR gets the ones they own plus the ones "
+                    + "where they hold at least one assigned activity; in the latter the response "
+                    + "carries only their own activities and indicators computed over that subset. "
+                    + "The accessLevel field says which case each project is.")
     @ApiResponse(responseCode = "200", description = "Projects returned, possibly an empty list",
             content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProjectEvmResponseDTO.class))))
     public List<ProjectEvmResponseDTO> findAll() {
@@ -108,6 +114,8 @@ public class ProjectController {
                     content = @Content(schema = @Schema(implementation = ProjectResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = INVALID_BODY_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = NOT_MANAGER_DESCRIPTION,
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = NOT_FOUND_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
@@ -124,6 +132,8 @@ public class ProjectController {
             description = "Removes the project and, by cascade, every activity that belongs to it.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Project deleted", content = @Content),
+            @ApiResponse(responseCode = "403", description = NOT_MANAGER_DESCRIPTION,
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = NOT_FOUND_DESCRIPTION,
                     content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })

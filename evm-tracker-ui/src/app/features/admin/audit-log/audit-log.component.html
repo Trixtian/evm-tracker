@@ -1,0 +1,80 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Trazabilidad</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          Registro de inicios de sesión y de cada alta, edición y borrado sobre proyectos,
+          actividades y usuarios.
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <p-dropdown
+          [options]="pageSizeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="pageSize"
+          (onChange)="loadEntries()"
+        />
+        <button
+          pButton
+          type="button"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined"
+          (click)="loadEntries()"
+        ></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <p-table
+      [value]="entries()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="25"
+      [rowsPerPageOptions]="[25, 50, 100]"
+      [rowHover]="true"
+      dataKey="id"
+      styleClass="p-datatable-sm"
+      currentPageReportTemplate="{first} - {last} de {totalRecords}"
+      [showCurrentPageReport]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width: 12rem">Fecha</th>
+          <th>Usuario</th>
+          <th>Acción</th>
+          <th>Entidad</th>
+          <th class="text-right">Id</th>
+          <th style="min-width: 20rem">Detalle</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-entry>
+        <tr>
+          <td class="evm-numeric">{{ entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+          <td class="font-medium">{{ entry.username }}</td>
+          <td>
+            <p-tag [value]="entry.action" [severity]="severityOf(entry.action)" [rounded]="true" />
+          </td>
+          <td>{{ entry.entityType }}</td>
+          <td class="text-right evm-numeric">{{ entry.entityId ?? '—' }}</td>
+          <td class="text-color-secondary">{{ entry.detail ?? '—' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6">
+            <div class="flex flex-column align-items-center gap-2 p-5 text-center">
+              <i class="pi pi-history text-4xl text-color-secondary"></i>
+              <div class="text-color-secondary">Todavía no hay actividad registrada.</div>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</div>

@@ -1,0 +1,92 @@
+<div class="flex min-h-screen surface-ground">
+  <!-- Fixed rail on desktop -->
+  <aside
+    class="hidden lg:flex flex-column surface-card border-right-1 surface-border"
+    style="width: 17rem; position: sticky; top: 0; height: 100vh"
+  >
+    <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
+  </aside>
+
+  <!-- Off-canvas on small screens -->
+  <p-sidebar
+    [visible]="mobileSidebarVisible()"
+    (visibleChange)="mobileSidebarVisible.set($event)"
+    position="left"
+    styleClass="w-18rem"
+  >
+    <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
+  </p-sidebar>
+
+  <div class="flex-1 flex flex-column min-w-0">
+    <header
+      class="surface-card border-bottom-1 surface-border px-3 md:px-4 py-3 flex align-items-center justify-content-between gap-3"
+    >
+      <div class="flex align-items-center gap-2">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-bars"
+          class="p-button-text p-button-rounded lg:hidden"
+          (click)="mobileSidebarVisible.set(true)"
+          pTooltip="Abrir menú"
+        ></button>
+        <span class="text-lg font-semibold">EVM Tracker</span>
+      </div>
+
+      <div class="flex align-items-center gap-3">
+        <div class="text-right hidden sm:block">
+          <div class="font-medium line-height-2">{{ displayName() }}</div>
+          <div class="text-sm text-color-secondary line-height-2">{{ role() }}</div>
+        </div>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-sign-out"
+          label="Salir"
+          class="p-button-text p-button-sm"
+          (click)="logout()"
+        ></button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-3 md:p-4">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<ng-template #sidebarContent>
+  <div class="p-4 border-bottom-1 surface-border">
+    <a routerLink="/dashboard" class="flex align-items-center gap-3 no-underline text-color">
+      <span
+        class="flex align-items-center justify-content-center border-round-lg bg-primary"
+        style="width: 2.5rem; height: 2.5rem"
+      >
+        <i class="pi pi-chart-bar text-xl"></i>
+      </span>
+      <span class="flex flex-column">
+        <span class="font-semibold line-height-2">EVM Tracker</span>
+        <span class="text-sm text-color-secondary line-height-2">Valor Ganado</span>
+      </span>
+    </a>
+  </div>
+
+  <nav class="p-3 flex-1 overflow-y-auto" (click)="closeMobileSidebar()">
+    <p-panelMenu [model]="menuItems()" [multiple]="true" styleClass="w-full border-none" />
+  </nav>
+
+  <div class="p-3 border-top-1 surface-border">
+    <div class="surface-100 border-round-lg p-3">
+      <div class="text-sm text-color-secondary">Sesión</div>
+      <div class="font-medium mt-1 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+        {{ displayName() }}
+      </div>
+      <p-tag
+        [value]="role() ?? ''"
+        [severity]="role() === 'ADMIN' ? 'danger' : 'info'"
+        [rounded]="true"
+        styleClass="mt-2"
+      />
+    </div>
+  </div>
+</ng-template>

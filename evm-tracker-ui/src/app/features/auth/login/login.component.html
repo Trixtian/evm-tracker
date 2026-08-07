@@ -1,0 +1,67 @@
+<div class="min-h-screen surface-ground flex align-items-center justify-content-center p-3">
+  <div class="w-full" style="max-width: 26rem">
+    <div class="flex flex-column align-items-center gap-3 mb-4">
+      <span
+        class="flex align-items-center justify-content-center border-round-xl bg-primary"
+        style="width: 3.5rem; height: 3.5rem"
+      >
+        <i class="pi pi-chart-bar text-3xl"></i>
+      </span>
+      <div class="text-center">
+        <h1 class="m-0 text-3xl font-semibold">EVM Tracker</h1>
+        <p class="mt-2 mb-0 text-color-secondary">Gestión del Valor Ganado</p>
+      </div>
+    </div>
+
+    <form
+      [formGroup]="loginForm"
+      (ngSubmit)="submit()"
+      class="surface-card border-round-xl shadow-2 p-4 flex flex-column gap-4"
+    >
+      <div class="flex flex-column gap-2">
+        <label for="username" class="font-medium">Usuario</label>
+        <input
+          id="username"
+          pInputText
+          formControlName="username"
+          autocomplete="username"
+          class="w-full"
+          placeholder="admin"
+        />
+        @if (loginForm.controls.username.touched && loginForm.controls.username.invalid) {
+          <small class="p-error">El usuario es obligatorio.</small>
+        }
+      </div>
+
+      <div class="flex flex-column gap-2">
+        <label for="password" class="font-medium">Contraseña</label>
+        <p-password
+          inputId="password"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+          autocomplete="current-password"
+        />
+        @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+          <small class="p-error">La contraseña es obligatoria.</small>
+        }
+      </div>
+
+      <button
+        pButton
+        type="submit"
+        label="Entrar"
+        icon="pi pi-sign-in"
+        class="w-full"
+        [loading]="submitting()"
+      ></button>
+    </form>
+
+    <p class="text-center text-sm text-color-secondary mt-4 line-height-3">
+      Las credenciales iniciales se definen en el archivo <span class="font-medium">.env</span> del
+      despliegue. No hay usuarios por defecto en el código.
+    </p>
+  </div>
+</div>

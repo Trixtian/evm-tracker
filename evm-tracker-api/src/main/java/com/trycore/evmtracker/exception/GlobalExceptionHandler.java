@@ -7,6 +7,8 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +34,13 @@ public class GlobalExceptionHandler {
     private static final String TYPE_MISMATCH_TEMPLATE = "Parameter '%s' has an invalid value";
     private static final String UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred";
 
+    // Authentication and authorization failures are produced by the security filter chain and
+    // rendered by SecurityErrorResponder; rethrowing keeps this advice from swallowing them.
+    @ExceptionHandler({AuthenticationException.class, AccessDeniedException.class})
+    public void rethrowSecurityException(RuntimeException exception) {
+        throw exception;
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ApiErrorResponseDTO> handleEntityNotFound(EntityNotFoundException exception,
                                                                     HttpServletRequest request) {
@@ -47,6 +56,18 @@ public class GlobalExceptionHandler {
             fieldViolations.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
         return build(HttpStatus.BAD_REQUEST, VALIDATION_FAILED_MESSAGE, request, fieldViolations);
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleForbiddenOperation(ForbiddenOperationException exception,
+                                                                         HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, exception.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleDuplicateResource(DuplicateResourceException exception,
+                                                                        HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, exception.getMessage(), request, null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -1,11 +1,13 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
+import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
+import { DropdownModule } from 'primeng/dropdown';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
@@ -14,9 +16,11 @@ import { TooltipModule } from 'primeng/tooltip';
 
 import { ActivityService } from '../../../core/services/activity.service';
 import { ProjectService } from '../../../core/services/project.service';
+import { UserService } from '../../../core/services/user.service';
 import { EvmIndexTagComponent } from '../../../shared/components/evm-index-tag.component';
 import { ActivityEvm, ActivityRequest } from '../../../shared/models/activity.model';
 import { ProjectEvm } from '../../../shared/models/project.model';
+import { AppUser } from '../../../shared/models/user.model';
 import { EvmComparisonChartComponent } from '../evm-comparison-chart/evm-comparison-chart.component';
 
 const NAME_MAX_LENGTH = 150;
@@ -32,10 +36,12 @@ const TOAST_LIFETIME_MILLISECONDS = 4000;
     ReactiveFormsModule,
     RouterLink,
     DecimalPipe,
+    BreadcrumbModule,
     TableModule,
     ButtonModule,
     CardModule,
     DialogModule,
+    DropdownModule,
     InputTextModule,
     InputNumberModule,
     ToolbarModule,
@@ -51,11 +57,13 @@ export class ProjectDetailComponent implements OnInit {
 
   private readonly projectService = inject(ProjectService);
   private readonly activityService = inject(ActivityService);
+  private readonly userService = inject(UserService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly project = signal<ProjectEvm | null>(null);
+  protected readonly assignableUsers = signal<AppUser[]>([]);
   protected readonly loading = signal(false);
   protected readonly dialogVisible = signal(false);
   protected readonly saving = signal(false);
@@ -65,6 +73,14 @@ export class ProjectDetailComponent implements OnInit {
   protected readonly minimumAmount = MINIMUM_AMOUNT;
   protected readonly minimumPercentage = MINIMUM_PERCENTAGE;
   protected readonly maximumPercentage = MAXIMUM_PERCENTAGE;
+
+  protected readonly breadcrumbHome: MenuItem = { icon: 'pi pi-home', routerLink: '/projects' };
+
+  protected readonly breadcrumbItems = computed<MenuItem[]>(() => {
+    const currentProject = this.project();
+    const projectsEntry: MenuItem = { label: 'Proyectos', routerLink: '/projects' };
+    return currentProject ? [projectsEntry, { label: currentProject.name }] : [projectsEntry];
+  });
 
   // Mirrors the server-side constraints of ActivityRequestDTO.
   protected readonly activityForm = this.formBuilder.nonNullable.group({
@@ -78,11 +94,21 @@ export class ProjectDetailComponent implements OnInit {
       0,
       [Validators.required, Validators.min(MINIMUM_PERCENTAGE), Validators.max(MAXIMUM_PERCENTAGE)]
     ],
-    actualCost: [0, [Validators.required, Validators.min(MINIMUM_AMOUNT)]]
+    actualCost: [0, [Validators.required, Validators.min(MINIMUM_AMOUNT)]],
+    assignedUserId: this.formBuilder.control<number | null>(null)
   });
 
   ngOnInit(): void {
     this.loadProject();
+    this.loadAssignableUsers();
+  }
+
+  private loadAssignableUsers(): void {
+    this.userService.findAssignable().subscribe({
+      next: (users) => this.assignableUsers.set(users),
+      // The picker degrades to "sin asignar" rather than blocking activity management.
+      error: () => this.assignableUsers.set([])
+    });
   }
 
   protected loadProject(): void {
@@ -106,7 +132,8 @@ export class ProjectDetailComponent implements OnInit {
       budgetAtCompletion: 0,
       plannedProgressPercentage: 0,
       actualProgressPercentage: 0,
-      actualCost: 0
+      actualCost: 0,
+      assignedUserId: null
     });
     this.dialogVisible.set(true);
   }
@@ -118,7 +145,8 @@ export class ProjectDetailComponent implements OnInit {
       budgetAtCompletion: activity.budgetAtCompletion,
       plannedProgressPercentage: activity.plannedProgressPercentage,
       actualProgressPercentage: activity.actualProgressPercentage,
-      actualCost: activity.actualCost
+      actualCost: activity.actualCost,
+      assignedUserId: activity.assignedUserId
     });
     this.dialogVisible.set(true);
   }
@@ -135,7 +163,8 @@ export class ProjectDetailComponent implements OnInit {
       budgetAtCompletion: formValue.budgetAtCompletion ?? MINIMUM_AMOUNT,
       plannedProgressPercentage: formValue.plannedProgressPercentage ?? MINIMUM_PERCENTAGE,
       actualProgressPercentage: formValue.actualProgressPercentage ?? MINIMUM_PERCENTAGE,
-      actualCost: formValue.actualCost ?? MINIMUM_AMOUNT
+      actualCost: formValue.actualCost ?? MINIMUM_AMOUNT,
+      assignedUserId: formValue.assignedUserId
     };
 
     const activityId = this.editedActivityId();
