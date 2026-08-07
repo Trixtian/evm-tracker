@@ -1,0 +1,128 @@
+:host {
+  display: block;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--label-secondary);
+  letter-spacing: -0.1px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  /* Shorter on a phone so the chart never eats the whole screen. */
+  height: 13rem;
+}
+
+@media (min-width: 48rem) {
+  svg {
+    height: 17rem;
+  }
+}
+
+.grid {
+  stroke: var(--separator);
+  stroke-width: 0.5;
+}
+
+/* Transparent, not fill:none, so the rectangle still receives pointer events. */
+.hit {
+  fill: transparent;
+  cursor: pointer;
+  transition: fill var(--dur) var(--ease);
+
+  &:hover {
+    fill: var(--fill-quaternary);
+  }
+}
+
+.categories {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.25rem;
+}
+
+.category {
+  /* Was --label-tertiary at 30% alpha, which was unreadable against a white card. */
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--chart-axis-label);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.category.clickable {
+  /* 44px keeps the label a real touch target under the column it belongs to. */
+  min-height: 44px;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+
+  &:hover {
+    background: var(--fill-quaternary);
+    color: var(--label);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ios-blue);
+    outline-offset: 2px;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--label-tertiary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -23,7 +23,16 @@ public class ProjectResponseDTO {
 
     private String description;
 
+    @Schema(description = "Username of the owner; a GESTOR only sees projects they own")
+    private String ownerUsername;
+
+    private String createdBy;
+
     private LocalDateTime createdAt;
+
+    private String lastModifiedBy;
+
+    private LocalDateTime lastModifiedAt;
 
     @Builder.Default
     private List<ActivityResponseDTO> activities = new ArrayList<>();

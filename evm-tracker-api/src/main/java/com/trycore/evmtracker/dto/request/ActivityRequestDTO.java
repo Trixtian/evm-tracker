@@ -68,4 +68,8 @@ public class ActivityRequestDTO {
             fraction = DomainConstants.MONETARY_SCALE)
     @Schema(description = "AC: cost incurred to date", example = "48500.00")
     private BigDecimal actualCost;
+
+    @Schema(description = "Optional owner of the work. Null clears any previous assignment. "
+            + "Assigning a user does not grant them access to the project.", example = "2")
+    private Long assignedUserId;
 }

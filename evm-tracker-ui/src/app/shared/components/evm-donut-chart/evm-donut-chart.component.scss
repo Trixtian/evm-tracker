@@ -1,0 +1,169 @@
+:host {
+  display: block;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* From tablet up the legend sits beside the ring instead of below it. */
+@media (min-width: 30rem) {
+  .layout {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.75rem;
+  }
+}
+
+.ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(9.5rem, 60vw);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.track {
+  fill: none;
+  stroke: var(--fill-quaternary);
+  stroke-width: 18;
+}
+
+.arc {
+  fill: none;
+  stroke-width: 18;
+  stroke-linecap: butt;
+  transition: stroke-width var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+.arc.clickable {
+  cursor: pointer;
+
+  &:hover {
+    stroke-width: 21;
+  }
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  pointer-events: none;
+}
+
+.centre-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1;
+  color: var(--label);
+}
+
+.centre-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--label-tertiary);
+}
+
+.legend {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  /* 44px keeps the row a real touch target once it becomes a button. */
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.875rem;
+  font-family: inherit;
+  letter-spacing: -0.24px;
+  color: var(--label);
+  text-align: left;
+}
+
+.legend-item.clickable {
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+
+  &:hover {
+    background: var(--fill-quaternary);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ios-blue);
+    outline-offset: 2px;
+  }
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.legend-label {
+  flex: 1 1 auto;
+  color: var(--label-secondary);
+}
+
+.legend-value {
+  font-weight: 600;
+}
+
+.disclosure {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--label-tertiary);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.legend-item.clickable:hover .disclosure,
+.legend-item.clickable:focus-visible .disclosure {
+  opacity: 1;
+}
+
+.empty {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--label-tertiary);
+}

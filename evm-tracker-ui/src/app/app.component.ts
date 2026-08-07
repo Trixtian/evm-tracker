@@ -1,23 +1,26 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ToolbarModule } from 'primeng/toolbar';
+import { PrimeNGConfig } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
 
+/**
+ * Root shell. Deliberately thin: the chrome lives in MainLayoutComponent, so the login
+ * screen can render full-page without a sidebar. Toast and confirm dialog stay here
+ * because both routes need them.
+ */
 @Component({
   selector: 'evm-root',
   standalone: true,
-  imports: [RouterOutlet, ToolbarModule],
+  imports: [RouterOutlet, ToastModule, ConfirmDialogModule],
   template: `
-    <p-toolbar>
-      <ng-template pTemplate="start">
-        <span class="text-xl font-bold">{{ applicationTitle }}</span>
-      </ng-template>
-    </p-toolbar>
-
-    <main class="p-4">
-      <router-outlet />
-    </main>
+    <router-outlet />
+    <p-toast position="top-right" />
+    <p-confirmDialog [style]="{ width: '28rem' }" />
   `
 })
 export class AppComponent {
-  protected readonly applicationTitle = 'EVM Tracker';
+  constructor() {
+    inject(PrimeNGConfig).ripple = true;
+  }
 }
