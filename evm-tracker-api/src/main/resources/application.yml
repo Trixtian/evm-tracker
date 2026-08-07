@@ -22,10 +22,28 @@ spring:
         format_sql: true
     show-sql: false
 
-  web:
-    resources:
-      # Angular assets are packaged into the jar by the Docker build.
-      static-locations: classpath:/static/
+security:
+  jwt:
+    # No default on purpose: a missing JWT_SECRET must fail startup, not fall back to a known key.
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION:8h}
+    issuer: ${JWT_ISSUER:evm-tracker}
+
+  default-users:
+    # Bootstrap accounts, created once on first start. Never hard-coded.
+    admin:
+      username: ${ADMIN_USER}
+      password: ${ADMIN_PASSWORD}
+      full-name: ${ADMIN_FULL_NAME:Administrador}
+    gestor:
+      username: ${GESTOR_USER}
+      password: ${GESTOR_PASSWORD}
+      full-name: ${GESTOR_FULL_NAME:Gestor de proyectos}
+
+evm:
+  demo-data:
+    # Seeds five demo projects owned by ADMIN when the database has no projects yet.
+    enabled: ${DEMO_DATA_ENABLED:true}
 
 server:
   port: ${SERVER_PORT:8080}

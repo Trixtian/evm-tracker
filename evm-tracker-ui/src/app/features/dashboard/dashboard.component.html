@@ -1,0 +1,189 @@
+<header class="page-header">
+  <div class="page-heading">
+    <h1>Hola, {{ displayName() }}</h1>
+    <p>
+      @if (isAdmin()) {
+        Resumen consolidado de todos los proyectos del portafolio.
+      } @else {
+        Resumen de los proyectos en los que participas.
+      }
+    </p>
+  </div>
+
+  <div class="page-actions">
+    <button type="button" class="btn ghost" (click)="loadProjects()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V9h-4.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      Actualizar
+    </button>
+  </div>
+</header>
+
+@if (loading()) {
+  <p class="status" role="status">Cargando indicadores…</p>
+}
+
+<section class="kpi-grid" aria-label="Indicadores clave del portafolio">
+  <article class="kpi card">
+    <span class="kpi-caption">Proyectos</span>
+    <span class="kpi-value evm-numeric">{{ summary().projectCount }}</span>
+    <span class="kpi-foot">{{ summary().activityCount }} actividad(es)</span>
+  </article>
+
+  <article class="kpi card">
+    <evm-metric-label metric="BAC" caption="BAC · Presupuesto" />
+    <span class="kpi-value evm-numeric">{{ summary().budgetAtCompletion | number: '1.0-0' }}</span>
+    <span class="kpi-foot">Referencia total del portafolio</span>
+  </article>
+
+  <article class="kpi card">
+    <evm-metric-label metric="EV" caption="EV · Valor ganado" />
+    <span class="kpi-value evm-numeric">{{ summary().earnedValue | number: '1.0-0' }}</span>
+    <span class="kpi-foot evm-numeric">
+      <evm-metric-label metric="PV" />
+      {{ summary().plannedValue | number: '1.0-0' }}
+    </span>
+  </article>
+
+  <article class="kpi card">
+    <evm-metric-label metric="AC" caption="AC · Costo real" />
+    <span class="kpi-value evm-numeric">{{ summary().actualCost | number: '1.0-0' }}</span>
+    <span class="kpi-foot evm-numeric" [class]="'tone-' + varianceTone(summary().costVariance)">
+      <evm-metric-label metric="CV" />
+      {{ summary().costVariance | number: '1.0-0' }}
+    </span>
+  </article>
+
+  <article class="kpi card">
+    <evm-metric-label metric="CPI" caption="CPI · Costo" />
+    <span class="kpi-value evm-numeric" [class]="'tone-' + indexTone(summary().costPerformanceIndex)">
+      {{ formatIndex(summary().costPerformanceIndex) }}
+    </span>
+    <span class="kpi-foot">
+      {{ summary().byHealth['over-budget'] }} proyecto(s) sobre presupuesto
+    </span>
+  </article>
+
+  <article class="kpi card">
+    <evm-metric-label metric="SPI" caption="SPI · Cronograma" />
+    <span
+      class="kpi-value evm-numeric"
+      [class]="'tone-' + indexTone(summary().schedulePerformanceIndex)"
+    >
+      {{ formatIndex(summary().schedulePerformanceIndex) }}
+    </span>
+    <span class="kpi-foot">
+      {{ summary().byHealth['behind-schedule'] }} proyecto(s) atrasados
+    </span>
+  </article>
+</section>
+
+<section class="charts">
+  <article class="card chart-card">
+    <header class="card-header">
+      <h2>Comparativa por proyecto</h2>
+      <p>
+        Una barra naranja por encima de la verde significa que se gastó más de lo que se ganó
+        en valor. Toca una columna para abrir ese proyecto.
+      </p>
+    </header>
+    <evm-bar-chart
+      [categories]="chartCategories()"
+      [series]="chartSeries()"
+      [interactive]="true"
+      selectionHint="Abrir el proyecto"
+      (categorySelected)="openProjectDetail($event)"
+    />
+  </article>
+
+  <article class="card chart-card">
+    <header class="card-header">
+      <h2>Estado del portafolio</h2>
+      <p>Clasificación por desempeño. Toca un estado para ver esos proyectos.</p>
+    </header>
+    <evm-donut-chart
+      [segments]="healthSegments()"
+      [centreValue]="summary().projectCount.toString()"
+      centreLabel="Proyectos"
+      [interactive]="true"
+      selectionHint="Ver los proyectos con estado"
+      (segmentSelected)="openProjectsFiltered($event)"
+    />
+  </article>
+</section>
+
+<section class="card attention-card">
+  <header class="card-header">
+    <h2>Requieren atención</h2>
+    <p>Ordenados por el peor desempeño combinado de costo y cronograma.</p>
+  </header>
+
+  @if (needsAttention().length === 0) {
+    <div class="empty">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path
+          d="m8 12.3 2.6 2.6L16 9.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p>Ningún proyecto está por debajo de lo planificado.</p>
+    </div>
+  } @else {
+    <ul class="attention-list">
+      @for (project of needsAttention(); track project.id) {
+        <li>
+          <a class="attention-row" [routerLink]="['/projects', project.id]">
+            <span class="attention-main">
+              <span class="attention-name">{{ project.name }}</span>
+              <span class="attention-meta evm-numeric">
+                <evm-metric-label metric="BAC" placement="above" />
+                {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.0-0' }}
+                <span class="dot" aria-hidden="true">·</span>
+                {{ project.activities.length }} actividad(es)
+              </span>
+            </span>
+
+            <span class="attention-indices">
+              <span
+                class="chip evm-numeric"
+                [class]="'tone-' + indexTone(project.consolidatedMetrics.costPerformanceIndex)"
+              >
+                CPI {{ formatIndex(project.consolidatedMetrics.costPerformanceIndex) }}
+              </span>
+              <span
+                class="chip evm-numeric"
+                [class]="'tone-' + indexTone(project.consolidatedMetrics.schedulePerformanceIndex)"
+              >
+                SPI {{ formatIndex(project.consolidatedMetrics.schedulePerformanceIndex) }}
+              </span>
+            </span>
+
+            <svg class="disclosure" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="m6 3.5 4.5 4.5L6 12.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,374 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Usuarios</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          Alta, edición y asignación de roles. Solo accesible con rol
+          <span class="font-medium">ADMIN</span>.
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined p-button-sm"
+          (click)="loadUsers()"
+        ></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-user-plus"
+          label="Nuevo usuario"
+          class="p-button-sm"
+          (click)="openCreateDialog()"
+        ></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="filter-bar">
+      <div class="filter-field">
+        <label for="filterUserSearch">Usuario o nombre</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-search"></i>
+          <input
+            id="filterUserSearch"
+            pInputText
+            type="search"
+            class="w-full p-inputtext-sm"
+            placeholder="Buscar…"
+            [ngModel]="searchFilter"
+            (ngModelChange)="onSearchFilterChange($event)"
+          />
+        </span>
+      </div>
+
+      <div class="filter-field">
+        <label for="filterRole">Rol</label>
+        <p-dropdown
+          inputId="filterRole"
+          [options]="roleFilterOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="roleFilter"
+          (ngModelChange)="onRoleFilterChange($event)"
+          styleClass="w-full p-inputtext-sm"
+          appendTo="body"
+        />
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button
+          pButton
+          type="button"
+          icon="pi pi-filter-slash"
+          label="Limpiar"
+          class="p-button-text p-button-sm filter-clear"
+          (click)="clearFilters()"
+        ></button>
+      }
+    </div>
+
+    <div class="table-desktop">
+  <p-table
+        [value]="visibleUsers()"
+        [loading]="loading()"
+        [rowHover]="true"
+        [paginator]="true"
+        [rows]="25"
+        dataKey="id"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width: 10rem">
+              <span class="th">
+                Usuario
+                <evm-sort-button
+                  columnLabel="Usuario"
+                  [active]="isSortedBy('username')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('username')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 11rem">
+              <span class="th">
+                Nombre
+                <evm-sort-button
+                  columnLabel="Nombre"
+                  [active]="isSortedBy('fullName')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('fullName')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 8rem">
+              <span class="th">
+                Rol
+                <evm-sort-button
+                  columnLabel="Rol"
+                  [active]="isSortedBy('role')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('role')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 14rem">Cambio rápido de rol</th>
+            <th style="min-width: 11rem">
+              <span class="th">
+                Creado
+                <evm-sort-button
+                  columnLabel="Creado"
+                  [active]="isSortedBy('createdDate')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('createdDate')"
+                />
+              </span>
+            </th>
+            <th class="text-center" style="min-width: 7rem">Acciones</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-user>
+          <tr>
+            <td class="font-medium">
+              {{ user.username }}
+              @if (user.username === currentUsername()) {
+                <p-tag value="Tú" severity="info" [rounded]="true" styleClass="ml-2" />
+              }
+            </td>
+            <td>{{ user.fullName ?? '—' }}</td>
+            <td>
+              <p-tag
+                [value]="user.role"
+                [severity]="user.role === 'ADMIN' ? 'danger' : 'info'"
+                [rounded]="true"
+              />
+            </td>
+            <td>
+              <!-- appendTo="body" lifts the panel out of the table so it is never clipped. -->
+              <p-dropdown
+                [options]="roleOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="user.role"
+                [ngModelOptions]="{ standalone: true }"
+                (onChange)="changeRole(user, $event.value)"
+                styleClass="w-full p-inputtext-sm"
+                appendTo="body"
+                [autoDisplayFirst]="false"
+              />
+            </td>
+            <td class="evm-numeric text-color-secondary">
+              {{ user.createdDate | bogotaDate }}
+            </td>
+            <td class="text-center">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                label="Editar"
+                class="p-button-outlined p-button-sm"
+                pTooltip="Editar nombre, rol y contraseña"
+                tooltipPosition="top"
+                (click)="openEditDialog(user)"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6">
+              <div class="flex flex-column align-items-center gap-3 p-5 text-center">
+                <i class="pi pi-users text-4xl text-color-secondary"></i>
+                @if (hasActiveFilters()) {
+                  <div class="text-color-secondary">
+                    Ningún usuario coincide con los filtros aplicados.
+                  </div>
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-filter-slash"
+                    label="Limpiar filtros"
+                    class="p-button-outlined p-button-sm"
+                    (click)="clearFilters()"
+                  ></button>
+                } @else {
+                  <div class="text-color-secondary">No hay usuarios registrados.</div>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <div class="table-mobile">
+      @for (user of visibleUsers(); track user.id) {
+        <evm-data-card [title]="user.username" [subtitle]="user.fullName ?? 'Sin nombre'">
+          <span cardBadges>
+            <p-tag
+              [value]="user.role"
+              [severity]="user.role === 'ADMIN' ? 'danger' : 'info'"
+              [rounded]="true"
+            />
+            @if (user.username === currentUsername()) {
+              <p-tag value="Tú" severity="info" [rounded]="true" />
+            }
+          </span>
+
+          <div class="card-field">
+            <span class="card-field-label">Nombre</span>
+            <span class="card-field-value">{{ user.fullName ?? '—' }}</span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label">Rol</span>
+            <span class="card-field-value">{{ user.role }}</span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label">Creado</span>
+            <span class="card-field-value evm-numeric">{{ user.createdDate | bogotaDate }}</span>
+          </div>
+          <div class="card-field stacked">
+            <span class="card-field-label">Cambio rápido de rol</span>
+            <p-dropdown
+              class="card-field-value w-full"
+              [options]="roleOptions"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="user.role"
+              [ngModelOptions]="{ standalone: true }"
+              (onChange)="changeRole(user, $event.value)"
+              styleClass="w-full p-inputtext-sm"
+              appendTo="body"
+              [autoDisplayFirst]="false"
+            />
+          </div>
+
+          <button
+            cardActions
+            pButton
+            type="button"
+            icon="pi pi-pencil"
+            label="Editar"
+            class="p-button-outlined p-button-sm"
+            (click)="openEditDialog(user)"
+          ></button>
+        </evm-data-card>
+      } @empty {
+        <p class="empty-note">
+          @if (hasActiveFilters()) {
+            Ningún usuario coincide con los filtros aplicados.
+          } @else {
+            No hay usuarios registrados.
+          }
+        </p>
+      }
+    </div>
+
+  </section>
+</div>
+
+<p-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [header]="dialogTitle()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '92vw' }"
+  appendTo="body"
+>
+  <form [formGroup]="userForm" class="flex flex-column gap-4 pt-2">
+    <div class="flex flex-column gap-2">
+      <label for="formUsername" class="font-medium">Usuario</label>
+      <input
+        id="formUsername"
+        pInputText
+        formControlName="username"
+        class="p-inputtext-sm"
+        placeholder="laura.gomez"
+      />
+      @if (isEditing()) {
+        <small class="text-color-secondary">
+          El usuario no se puede cambiar: identifica la cuenta en todo el registro de trazabilidad.
+        </small>
+      } @else if (userForm.controls.username.touched && userForm.controls.username.invalid) {
+        <small class="p-error">El usuario es obligatorio.</small>
+      }
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="formFullName" class="font-medium">Nombre completo</label>
+      <input
+        id="formFullName"
+        pInputText
+        formControlName="fullName"
+        class="p-inputtext-sm"
+        placeholder="Laura Gómez"
+      />
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="formRole" class="font-medium">Rol</label>
+      <p-dropdown
+        inputId="formRole"
+        formControlName="role"
+        [options]="roleOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full p-inputtext-sm"
+        appendTo="body"
+      />
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="formPassword" class="font-medium">
+        {{ isEditing() ? 'Nueva contraseña' : 'Contraseña' }}
+      </label>
+      <p-password
+        inputId="formPassword"
+        formControlName="password"
+        [toggleMask]="true"
+        [feedback]="!isEditing()"
+        styleClass="w-full"
+        inputStyleClass="w-full p-inputtext-sm"
+        appendTo="body"
+      />
+      @if (userForm.controls.password.touched && userForm.controls.password.invalid) {
+        <small class="p-error">Mínimo {{ passwordMinLength }} caracteres.</small>
+      } @else if (isEditing()) {
+        <small class="text-color-secondary">
+          Déjala vacía para conservar la contraseña actual.
+        </small>
+      } @else {
+        <small class="text-color-secondary">Se almacena solo como hash BCrypt.</small>
+      }
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text p-button-sm"
+      (click)="dialogVisible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      [label]="isEditing() ? 'Guardar cambios' : 'Crear usuario'"
+      icon="pi pi-check"
+      class="p-button-sm"
+      [loading]="saving()"
+      (click)="save()"
+    ></button>
+  </ng-template>
+</p-dialog>

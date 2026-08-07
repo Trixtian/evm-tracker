@@ -1,6 +1,387 @@
+/* ==========================================================================
+   Design tokens — iOS Human Interface Guidelines
+   Global because more than one component consumes them. Component-specific
+   values still live in each :host.
+   ========================================================================== */
+:root {
+  /* Accent and semantic colours */
+  --ios-blue: #007aff;
+  --ios-green: #34c759;
+  --ios-red: #ff3b30;
+  --ios-orange: #ff9500;
+  --ios-indigo: #5856d6;
+  --ios-teal: #30b0c7;
+  --ios-gray: #8e8e93;
+
+  /* Text */
+  --label: rgba(0, 0, 0, 0.9);
+  --label-secondary: rgba(60, 60, 67, 0.6);
+  --label-tertiary: rgba(60, 60, 67, 0.3);
+
+  /* Backgrounds */
+  --bg: #ffffff;
+  --bg-secondary: #f2f2f7;
+  --bg-elevated: #ffffff;
+  --separator: rgba(60, 60, 67, 0.18);
+  --fill-tertiary: rgba(116, 116, 128, 0.12);
+  --fill-quaternary: rgba(116, 116, 128, 0.08);
+
+  /* Translucent material */
+  --material-bg: rgba(255, 255, 255, 0.72);
+  --material-border: rgba(0, 0, 0, 0.06);
+
+  /* Elevation: always two layers, wide and diffuse plus a close one */
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 8px rgba(0, 0, 0, 0.05);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.06);
+
+  /* Geometry */
+  --r-card: 16px;
+  --r-modal: 22px;
+  --r-button: 12px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur: 0.3s;
+
+  /* Layers */
+  --z-sticky: 100;
+  --z-backdrop: 900;
+  --z-drawer: 950;
+  --z-modal: 1000;
+  --z-tooltip: 1100;
+
+  /*
+     Data tones — muted on purpose.
+     The saturated system colours belong to actions (delete, session error), where shouting is
+     the point. A dashboard read every morning needs the opposite: enough hue to classify at a
+     glance, little enough to sit still. Text tones stay dark enough to pass contrast on white.
+  */
+  --tone-positive: #1f9d63;
+  --tone-negative: #d0453e;
+  --tone-warning: #c9871f;
+  --tone-neutral: rgba(60, 60, 67, 0.68);
+
+  /* 16% alpha: below that the surfaces read as a disabled control rather than a status. */
+  --tone-positive-surface: rgba(31, 157, 99, 0.16);
+  --tone-negative-surface: rgba(208, 69, 62, 0.16);
+  --tone-warning-surface: rgba(201, 135, 31, 0.16);
+  --tone-neutral-surface: rgba(116, 116, 128, 0.14);
+
+  /* Chart fills: saturated enough to look deliberate, one meaning per colour */
+  --chart-pv: #8e8e9c;
+  --chart-ev: #2fa66f;
+  --chart-ac: #e2933a;
+  --chart-positive: #2fa66f;
+  --chart-negative: #e0605a;
+  --chart-warning: #e2a53a;
+  --chart-neutral: #9c9ca6;
+
+  /* Axis and category labels: tertiary was too faint to read against a white card */
+  --chart-axis-label: rgba(60, 60, 67, 0.78);
+
+  /* Sidebar geometry, read by the layout and by the pages beside it */
+  --sidebar-expanded: 264px;
+  --sidebar-collapsed: 76px;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-size: 16px;
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
-  font-family: var(--font-family);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  background: var(--bg-secondary);
+  color: var(--label);
+  letter-spacing: -0.24px;
+}
+
+button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: inherit;
+}
+
+/* Below 16px iOS Safari zooms in when the field gains focus. */
+input,
+textarea,
+select {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+/* Numbers must not dance when a value changes. */
+.evm-numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   PrimeNG bridge — temporary
+   The tables, dialogs and toasts of the remaining pages still run on PrimeNG.
+   These rules only align their radii, shadows and typography with the tokens
+   above so phase 1 does not look like two different applications. They are
+   deleted once those views are rewritten natively.
+   -------------------------------------------------------------------------- */
+.p-component,
+.p-inputtext,
+.p-button {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  letter-spacing: -0.24px;
+}
+
+.p-button {
+  border-radius: var(--r-button);
+  transition: all var(--dur) var(--ease);
+}
+
+.p-button:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.p-datatable .p-datatable-thead > tr > th {
+  background: var(--fill-quaternary);
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.p-dialog {
+  border-radius: var(--r-modal);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+/*
+   Overlay stacking.
+   Dropdown panels and dialogs are rendered with appendTo="body", which lifts them out of the
+   table's overflow and out of the sidebar's stacking context. These values keep them above
+   the fixed sidebar (--z-drawer: 950), which otherwise wins on the left edge of the screen.
+*/
+.p-dropdown-panel,
+.p-multiselect-panel,
+.p-overlaypanel,
+.p-password-panel,
+.p-tooltip {
+  z-index: var(--z-tooltip) !important;
+}
+
+.p-dialog-mask {
+  z-index: var(--z-modal) !important;
+}
+
+/* A long option list must scroll instead of running off the bottom of the viewport. */
+.p-dropdown-panel .p-dropdown-items-wrapper {
+  max-height: min(18rem, 50vh);
+}
+
+/* Inside a narrow table cell the trigger must shrink, not overflow the column. */
+.p-dropdown {
+  max-width: 100%;
+}
+
+.p-dropdown .p-dropdown-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive tables
+   Below the breakpoint a thirteen-column table is unusable: it either shrinks
+   every cell to nothing or drags a horizontal scrollbar across the screen. The
+   same records are rendered twice and CSS picks one, which keeps each rendering
+   simple instead of forcing one layout to be both.
+   -------------------------------------------------------------------------- */
+.table-desktop {
+  display: none;
+}
+
+.table-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .table-desktop {
+    display: block;
+  }
+
+  .table-mobile {
+    display: none;
+  }
+}
+
+/* One field inside a collapsed card: label on the left, value on the right. */
+.card-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  letter-spacing: -0.24px;
+}
+
+.card-field + .card-field {
+  border-top: 0.5px solid var(--separator);
+}
+
+.card-field-label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--label-secondary);
+}
+
+.card-field-value {
+  flex: 1 1 auto;
+  text-align: right;
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+
+/* Empty state for the card list, which has no table body to host a message row. */
+.empty-note {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--label-tertiary);
+}
+
+/* A whole-width value, for free text that would look cramped in a right column. */
+.card-field.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.card-field.stacked .card-field-value {
+  text-align: left;
+}
+
+/* Table header cell: the sort control sits next to the name, never on top of it. */
+.th {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.th-center {
+  justify-content: center;
+}
+
+.th-right {
+  justify-content: flex-end;
+}
+
+/* Filter bar above a table. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  /* Grows to fill the row and wraps onto its own line on a phone. */
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.filter-field label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--label-tertiary);
+}
+
+.filter-clear {
+  flex: 0 0 auto;
+}
+
+/* Notice explaining a filter that arrived through the URL. */
+.active-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  margin-bottom: 1rem;
+  border-radius: var(--r-button);
+  background: var(--fill-quaternary);
+}
+
+.active-filter-text {
+  font-size: 0.8125rem;
+  color: var(--label-secondary);
+  letter-spacing: -0.24px;
+}
+
+/* Inline failure notice on the login form. */
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--r-button);
+  border: 0.5px solid color-mix(in srgb, var(--ios-red) 35%, transparent);
+  background: color-mix(in srgb, var(--ios-red) 10%, transparent);
+  color: var(--ios-red);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  letter-spacing: -0.24px;
+  animation: login-error-in 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.login-error i {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}
+
+@keyframes login-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

@@ -4,8 +4,9 @@ FROM node:20-alpine AS ui-build
 WORKDIR /workspace/ui
 
 # Copy manifests first so npm layers are cached while only sources change.
-COPY evm-tracker-ui/package*.json ./
-RUN npm install
+# npm ci installs the exact tree in package-lock.json, keeping builds reproducible.
+COPY evm-tracker-ui/package.json evm-tracker-ui/package-lock.json ./
+RUN npm ci
 
 COPY evm-tracker-ui/ ./
 RUN npm run build

@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-evmtracker}
       POSTGRES_USER: ${POSTGRES_USER:-evmtracker}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-evmtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
     ports:
       - "5432:5432"
     volumes:
@@ -30,9 +30,36 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-evmtracker}
       DATABASE_USERNAME: ${POSTGRES_USER:-evmtracker}
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-evmtracker}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
+
+      # The ":?" form aborts `docker compose up` with a readable message when the
+      # variable is missing, instead of starting with an insecure fallback.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required and must be at least 32 characters}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-8h}
+      JWT_ISSUER: ${JWT_ISSUER:-evm-tracker}
+
+      ADMIN_USER: ${ADMIN_USER:?ADMIN_USER is required, see .env.example}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required, see .env.example}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Administrador}
+
+      GESTOR_USER: ${GESTOR_USER:?GESTOR_USER is required, see .env.example}
+      GESTOR_PASSWORD: ${GESTOR_PASSWORD:?GESTOR_PASSWORD is required, see .env.example}
+      GESTOR_FULL_NAME: ${GESTOR_FULL_NAME:-Gestor de proyectos}
+
+      DEMO_DATA_ENABLED: ${DEMO_DATA_ENABLED:-true}
+
+      # The entities store LocalDateTime, which carries no offset. Running the JVM in Bogotá
+      # makes every stored timestamp Colombian wall-clock, which is what the UI then pins
+      # with BogotaDatePipe so the browser's own timezone cannot reinterpret it.
+      TZ: ${APP_TIMEZONE:-America/Bogota}
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
     networks:
       - evm-tracker-network
 

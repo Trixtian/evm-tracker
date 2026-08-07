@@ -1,0 +1,241 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Trazabilidad</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          Registro de inicios de sesión y de cada alta, edición y borrado sobre proyectos,
+          actividades y usuarios. Todas las horas en zona horaria de Colombia (UTC−5).
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined p-button-sm"
+          (click)="loadEntries()"
+        ></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="filter-bar">
+      <div class="filter-field">
+        <label for="filterUser">Usuario</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-user"></i>
+          <input
+            id="filterUser"
+            pInputText
+            type="search"
+            class="w-full p-inputtext-sm"
+            placeholder="Buscar por usuario…"
+            [ngModel]="userFilter"
+            (ngModelChange)="onUserFilterChange($event)"
+          />
+        </span>
+      </div>
+
+      <div class="filter-field">
+        <label for="filterAction">Acción</label>
+        <p-dropdown
+          inputId="filterAction"
+          [options]="actionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="actionFilter"
+          (ngModelChange)="onActionFilterChange($event)"
+          styleClass="w-full p-inputtext-sm"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="filter-field">
+        <label for="filterSize">Cantidad</label>
+        <p-dropdown
+          inputId="filterSize"
+          [options]="pageSizeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="pageSize"
+          (onChange)="loadEntries()"
+          styleClass="w-full p-inputtext-sm"
+          appendTo="body"
+        />
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button
+          pButton
+          type="button"
+          icon="pi pi-filter-slash"
+          label="Limpiar"
+          class="p-button-text p-button-sm filter-clear"
+          (click)="clearFilters()"
+        ></button>
+      }
+    </div>
+
+    <div class="table-desktop">
+  <p-table
+        [value]="visibleEntries()"
+        [loading]="loading()"
+        [paginator]="true"
+        [rows]="25"
+        [rowsPerPageOptions]="[25, 50, 100]"
+        [rowHover]="true"
+        dataKey="id"
+        styleClass="p-datatable-sm"
+        currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width: 12rem">
+              <span class="th">
+                Fecha y hora
+                <evm-sort-button
+                  columnLabel="Fecha y hora"
+                  [active]="isSortedBy('occurredAt')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('occurredAt')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 9rem">
+              <span class="th">
+                Usuario
+                <evm-sort-button
+                  columnLabel="Usuario"
+                  [active]="isSortedBy('username')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('username')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 9rem">
+              <span class="th">
+                Acción
+                <evm-sort-button
+                  columnLabel="Acción"
+                  [active]="isSortedBy('action')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('action')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 8rem">
+              <span class="th">
+                Entidad
+                <evm-sort-button
+                  columnLabel="Entidad"
+                  [active]="isSortedBy('entityType')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('entityType')"
+                />
+              </span>
+            </th>
+            <th class="text-right">Id</th>
+            <th style="min-width: 20rem">Detalle</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-entry>
+          <tr>
+            <td class="evm-numeric">{{ entry.occurredAt | bogotaDate: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td class="font-medium">{{ entry.username }}</td>
+            <td>
+              <p-tag
+                [value]="actionLabel(entry.action)"
+                [severity]="severityOf(entry.action)"
+                [rounded]="true"
+              />
+            </td>
+            <td>{{ entityLabel(entry.entityType) }}</td>
+            <td class="text-right evm-numeric">{{ entry.entityId ?? '—' }}</td>
+            <td class="text-color-secondary">{{ entry.detail ?? '—' }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6">
+              <div class="flex flex-column align-items-center gap-3 p-5 text-center">
+                <i class="pi pi-history text-4xl text-color-secondary"></i>
+                @if (hasActiveFilters()) {
+                  <div class="text-color-secondary">
+                    Ningún registro coincide con los filtros aplicados.
+                  </div>
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-filter-slash"
+                    label="Limpiar filtros"
+                    class="p-button-outlined p-button-sm"
+                    (click)="clearFilters()"
+                  ></button>
+                } @else {
+                  <div class="text-color-secondary">Todavía no hay actividad registrada.</div>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <div class="table-mobile">
+      @for (entry of visibleEntries(); track entry.id) {
+        <evm-data-card
+          [title]="entry.detail ?? entityLabel(entry.entityType)"
+          [subtitle]="entry.username + ' · ' + (entry.occurredAt | bogotaDate)"
+        >
+          <span cardBadges>
+            <p-tag
+              [value]="actionLabel(entry.action)"
+              [severity]="severityOf(entry.action)"
+              [rounded]="true"
+            />
+          </span>
+
+          <div class="card-field">
+            <span class="card-field-label">Fecha y hora</span>
+            <span class="card-field-value evm-numeric">
+              {{ entry.occurredAt | bogotaDate: 'dd/MM/yyyy HH:mm:ss' }}
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label">Usuario</span>
+            <span class="card-field-value">{{ entry.username }}</span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label">Acción</span>
+            <span class="card-field-value">{{ actionLabel(entry.action) }}</span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label">Entidad</span>
+            <span class="card-field-value">
+              {{ entityLabel(entry.entityType) }} {{ entry.entityId ? '#' + entry.entityId : '' }}
+            </span>
+          </div>
+          <div class="card-field stacked">
+            <span class="card-field-label">Detalle</span>
+            <span class="card-field-value">{{ entry.detail ?? '—' }}</span>
+          </div>
+        </evm-data-card>
+      } @empty {
+        <p class="empty-note">
+          @if (hasActiveFilters()) {
+            Ningún registro coincide con los filtros aplicados.
+          } @else {
+            Todavía no hay actividad registrada.
+          }
+        </p>
+      }
+    </div>
+
+  </section>
+</div>

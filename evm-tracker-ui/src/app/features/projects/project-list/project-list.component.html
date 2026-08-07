@@ -1,0 +1,529 @@
+<div class="flex flex-column gap-4">
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="flex flex-column lg:flex-row lg:align-items-center lg:justify-content-between gap-3">
+      <div>
+        <h1 class="m-0 text-3xl font-semibold">Proyectos</h1>
+        <p class="mt-2 mb-0 text-color-secondary line-height-3">
+          Indicadores de valor ganado consolidados por proyecto. Entra a un proyecto con
+          <span class="font-medium">Gestionar actividades</span> para cargar su BAC, avances y costos.
+        </p>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-refresh"
+          label="Actualizar"
+          class="p-button-outlined p-button-sm"
+          (click)="loadProjects()"
+        ></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-plus"
+          label="Nuevo proyecto"
+          class="p-button-sm"
+          (click)="openCreateDialog()"
+        ></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-card border-round-xl shadow-2 p-4">
+    <div class="filter-bar">
+      <div class="filter-field">
+        <label for="filterName">Nombre del proyecto</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-search"></i>
+          <input
+            id="filterName"
+            pInputText
+            type="search"
+            class="w-full p-inputtext-sm"
+            placeholder="Buscar por nombre…"
+            [ngModel]="nameFilter"
+            (ngModelChange)="onNameFilterChange($event)"
+          />
+        </span>
+      </div>
+
+      <div class="filter-field">
+        <label for="filterOwner">Responsable</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-user"></i>
+          <input
+            id="filterOwner"
+            pInputText
+            type="search"
+            class="w-full p-inputtext-sm"
+            placeholder="Buscar por responsable…"
+            [ngModel]="ownerFilter"
+            (ngModelChange)="onOwnerFilterChange($event)"
+          />
+        </span>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button
+          pButton
+          type="button"
+          icon="pi pi-filter-slash"
+          label="Limpiar"
+          class="p-button-text p-button-sm filter-clear"
+          (click)="clearAllFilters()"
+        ></button>
+      }
+    </div>
+
+    <!-- Arriving from the portfolio chart pre-filters the list; say so, or it looks broken. -->
+    @if (healthFilter()) {
+      <div class="active-filter">
+        <span class="active-filter-text">
+          Mostrando solo proyectos con estado
+          <span class="font-semibold">{{ healthFilterLabel() }}</span>
+        </span>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-times"
+          label="Quitar"
+          class="p-button-text p-button-sm"
+          (click)="clearHealthFilter()"
+        ></button>
+      </div>
+    }
+
+    <div class="table-desktop">
+  <p-table
+        [value]="visibleProjects()"
+        [loading]="loading()"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [rowHover]="true"
+        dataKey="id"
+        styleClass="p-datatable-sm"
+        currentPageReportTemplate="{first} - {last} de {totalRecords}"
+        [showCurrentPageReport]="true"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width: 18rem">
+              <span class="th">
+                Proyecto
+                <evm-sort-button
+                  columnLabel="Proyecto"
+                  [active]="isSortedBy('name')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('name')"
+                />
+              </span>
+            </th>
+            @if (isAdmin()) {
+              <th style="min-width: 10rem">
+                <span class="th">
+                  Responsable
+                  <evm-sort-button
+                    columnLabel="Responsable"
+                    [active]="isSortedBy('owner')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('owner')"
+                  />
+                </span>
+              </th>
+            }
+            <th class="text-center">
+              <span class="th th-center">
+                Actividades
+                <evm-sort-button
+                  columnLabel="Actividades"
+                  [active]="isSortedBy('activities')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('activities')"
+                />
+              </span>
+            </th>
+            <th class="text-right">
+              <span class="th th-right">
+                <evm-metric-label metric="BAC" />
+                <evm-sort-button
+                  columnLabel="BAC"
+                  [active]="isSortedBy('budgetAtCompletion')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('budgetAtCompletion')"
+                />
+              </span>
+            </th>
+            <th class="text-right">
+              <span class="th th-right">
+                <evm-metric-label metric="PV" />
+                <evm-sort-button
+                  columnLabel="PV"
+                  [active]="isSortedBy('plannedValue')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('plannedValue')"
+                />
+              </span>
+            </th>
+            <th class="text-right">
+              <span class="th th-right">
+                <evm-metric-label metric="EV" />
+                <evm-sort-button
+                  columnLabel="EV"
+                  [active]="isSortedBy('earnedValue')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('earnedValue')"
+                />
+              </span>
+            </th>
+            <th class="text-right">
+              <span class="th th-right">
+                <evm-metric-label metric="AC" />
+                <evm-sort-button
+                  columnLabel="AC"
+                  [active]="isSortedBy('actualCost')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('actualCost')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 12rem">
+              <span class="th">
+                <evm-metric-label metric="CPI" caption="CPI · costo" />
+                <evm-sort-button
+                  columnLabel="CPI"
+                  [active]="isSortedBy('costPerformanceIndex')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('costPerformanceIndex')"
+                />
+              </span>
+            </th>
+            <th style="min-width: 12rem">
+              <span class="th">
+                <evm-metric-label metric="SPI" caption="SPI · cronograma" />
+                <evm-sort-button
+                  columnLabel="SPI"
+                  [active]="isSortedBy('schedulePerformanceIndex')"
+                  [direction]="sortDirection()"
+                  (sortRequested)="toggleSort('schedulePerformanceIndex')"
+                />
+              </span>
+            </th>
+            <th class="text-center" style="min-width: 15rem">Acciones</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-project>
+          <tr>
+            <td>
+              <a
+                [routerLink]="['/projects', project.id]"
+                class="font-semibold text-primary no-underline"
+              >
+                {{ project.name }}
+              </a>
+              @if (project.accessLevel === 'COLLABORATOR') {
+                <p-tag
+                  value="Colaborador"
+                  severity="info"
+                  icon="pi pi-users"
+                  [rounded]="true"
+                  styleClass="ml-2"
+                />
+              }
+              @if (project.description) {
+                <div class="text-sm text-color-secondary mt-1 line-height-3">
+                  {{ project.description }}
+                </div>
+              }
+            </td>
+            @if (isAdmin()) {
+              <td class="text-color-secondary">{{ project.ownerUsername ?? '—' }}</td>
+            }
+            <td class="text-center">
+              <span class="surface-100 border-round px-2 py-1 text-sm font-medium">
+                {{ project.activities.length }}
+              </span>
+            </td>
+            <td class="text-right evm-numeric">
+              {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+            </td>
+            <td class="text-right evm-numeric">
+              {{ project.consolidatedMetrics.plannedValue | number: '1.2-2' }}
+            </td>
+            <td class="text-right evm-numeric">
+              {{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}
+            </td>
+            <td class="text-right evm-numeric">
+              {{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}
+            </td>
+            <td>
+              <evm-index-tag
+                [index]="project.consolidatedMetrics.costPerformanceIndex"
+                [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+              />
+            </td>
+            <td>
+              <evm-index-tag
+                [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+                [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+              />
+            </td>
+            <td class="text-center white-space-nowrap">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-list-check"
+                [label]="project.canManageProject ? 'Gestionar' : 'Ver'"
+                class="p-button-sm p-button-outlined mr-1"
+                [pTooltip]="
+                  project.canManageProject ? 'Gestionar actividades' : 'Ver mis actividades'
+                "
+                tooltipPosition="top"
+                (click)="openDetail(project.id)"
+              ></button>
+              <!-- Editing and deleting only exist for the owner and for an administrator. -->
+              @if (project.canManageProject) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  class="p-button-text p-button-sm p-button-rounded"
+                  pTooltip="Editar nombre y descripción"
+                  tooltipPosition="top"
+                  (click)="openEditDialog(project)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  class="p-button-text p-button-sm p-button-rounded p-button-danger"
+                  pTooltip="Eliminar proyecto"
+                  tooltipPosition="top"
+                  (click)="confirmDelete(project)"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="isAdmin() ? 10 : 9">
+              <div class="flex flex-column align-items-center gap-3 p-6 text-center">
+                <i class="pi pi-folder-open text-5xl text-color-secondary"></i>
+                <div>
+                  @if (hasActiveFilters()) {
+                    <div class="text-lg font-medium">Ningún proyecto coincide con los filtros</div>
+                    <div class="text-color-secondary mt-1">
+                      Prueba con otro nombre o responsable, o quita los filtros activos.
+                    </div>
+                  } @else {
+                    <div class="text-lg font-medium">Aún no hay proyectos</div>
+                    <div class="text-color-secondary mt-1">
+                      Crea el primero y luego agrega sus actividades para calcular el valor ganado.
+                    </div>
+                  }
+                </div>
+                @if (hasActiveFilters()) {
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-filter-slash"
+                    label="Limpiar filtros"
+                    class="p-button-outlined p-button-sm"
+                    (click)="clearAllFilters()"
+                  ></button>
+                } @else {
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-plus"
+                    label="Nuevo proyecto"
+                    class="p-button-sm"
+                    (click)="openCreateDialog()"
+                  ></button>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <div class="table-mobile">
+      @for (project of visibleProjects(); track project.id) {
+        <evm-data-card
+          [title]="project.name"
+          [subtitle]="project.activities.length + ' actividad(es)'"
+        >
+          <span cardBadges>
+            @if (project.accessLevel === 'COLLABORATOR') {
+              <p-tag value="Colaborador" severity="info" icon="pi pi-users" [rounded]="true" />
+            }
+          </span>
+
+          @if (project.description) {
+            <div class="card-field stacked">
+              <span class="card-field-label">Descripción</span>
+              <span class="card-field-value">{{ project.description }}</span>
+            </div>
+          }
+          <div class="card-field">
+            <span class="card-field-label">Responsable</span>
+            <span class="card-field-value">{{ project.ownerUsername ?? '—' }}</span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="BAC" /></span>
+            <span class="card-field-value evm-numeric">
+              {{ project.consolidatedMetrics.budgetAtCompletion | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="PV" /></span>
+            <span class="card-field-value evm-numeric">
+              {{ project.consolidatedMetrics.plannedValue | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="EV" /></span>
+            <span class="card-field-value evm-numeric">
+              {{ project.consolidatedMetrics.earnedValue | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="AC" /></span>
+            <span class="card-field-value evm-numeric">
+              {{ project.consolidatedMetrics.actualCost | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="CPI" /></span>
+            <span class="card-field-value">
+              <evm-index-tag
+                [index]="project.consolidatedMetrics.costPerformanceIndex"
+                [label]="project.consolidatedMetrics.costPerformanceStatusLabel"
+              />
+            </span>
+          </div>
+          <div class="card-field">
+            <span class="card-field-label"><evm-metric-label metric="SPI" /></span>
+            <span class="card-field-value">
+              <evm-index-tag
+                [index]="project.consolidatedMetrics.schedulePerformanceIndex"
+                [label]="project.consolidatedMetrics.schedulePerformanceStatusLabel"
+              />
+            </span>
+          </div>
+
+          <button
+            cardActions
+            pButton
+            type="button"
+            icon="pi pi-list-check"
+            [label]="project.canManageProject ? 'Gestionar' : 'Ver'"
+            class="p-button-sm p-button-outlined"
+            (click)="openDetail(project.id)"
+          ></button>
+          @if (project.canManageProject) {
+            <button
+              cardActions
+              pButton
+              type="button"
+              icon="pi pi-pencil"
+              label="Editar"
+              class="p-button-sm p-button-text"
+              (click)="openEditDialog(project)"
+            ></button>
+          }
+          @if (project.canManageProject) {
+            <button
+              cardActions
+              pButton
+              type="button"
+              icon="pi pi-trash"
+              label="Eliminar"
+              class="p-button-sm p-button-text p-button-danger"
+              (click)="confirmDelete(project)"
+            ></button>
+          }
+        </evm-data-card>
+      } @empty {
+        <p class="empty-note">
+          @if (hasActiveFilters()) {
+            Ningún proyecto coincide con los filtros aplicados.
+          } @else {
+            Aún no hay proyectos.
+          }
+        </p>
+      }
+    </div>
+
+  </section>
+</div>
+
+<p-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [header]="editedProjectId() === null ? 'Nuevo proyecto' : 'Editar proyecto'"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '92vw' }"
+>
+  <form [formGroup]="projectForm" class="flex flex-column gap-4 pt-2">
+    <div class="flex flex-column gap-2">
+      <label for="projectName" class="font-medium">Nombre</label>
+      <input
+        id="projectName"
+        pInputText
+        formControlName="name"
+        [maxlength]="nameMaxLength"
+        placeholder="Migración del core bancario"
+      />
+      @if (projectForm.controls.name.touched && projectForm.controls.name.invalid) {
+        <small class="p-error">El nombre es obligatorio (máximo {{ nameMaxLength }} caracteres).</small>
+      }
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="projectDescription" class="font-medium">Descripción</label>
+      <textarea
+        id="projectDescription"
+        pInputTextarea
+        formControlName="description"
+        rows="3"
+        [maxlength]="descriptionMaxLength"
+        placeholder="Objetivo y alcance del proyecto"
+      ></textarea>
+    </div>
+
+    <div class="flex align-items-start gap-2 surface-100 border-round p-3">
+      <i class="pi pi-info-circle text-primary mt-1"></i>
+      <small class="text-color-secondary line-height-3">
+        El proyecto solo guarda nombre y descripción. Los datos numéricos —BAC, avance planificado,
+        avance real y costo real— se cargan por actividad desde
+        <span class="font-medium">Gestionar actividades</span>.
+      </small>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text p-button-sm"
+      (click)="dialogVisible.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Guardar"
+      icon="pi pi-check"
+      class="p-button-sm"
+      [loading]="saving()"
+      (click)="save()"
+    ></button>
+  </ng-template>
+</p-dialog>

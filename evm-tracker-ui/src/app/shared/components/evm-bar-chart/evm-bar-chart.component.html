@@ -1,0 +1,95 @@
+@if (isEmpty()) {
+  <p class="empty">No hay datos suficientes para dibujar la comparativa.</p>
+} @else {
+  <div class="legend">
+    @for (entry of series(); track entry.label) {
+      <span class="legend-item">
+        <span class="swatch" [style.background]="'var(' + entry.colorVariable + ')'"></span>
+        {{ entry.label }}
+      </span>
+    }
+  </div>
+
+  <div class="canvas">
+    <svg [attr.viewBox]="viewBox" preserveAspectRatio="none" role="img" aria-hidden="true">
+      @for (line of gridLines(); track line.key) {
+        <line
+          class="grid"
+          [attr.x1]="plotLeft"
+          [attr.x2]="plotRight"
+          [attr.y1]="line.y"
+          [attr.y2]="line.y"
+        />
+      }
+
+      @for (bar of bars(); track bar.key) {
+        <rect
+          [attr.x]="bar.x"
+          [attr.y]="bar.y"
+          [attr.width]="bar.width"
+          [attr.height]="bar.height"
+          [attr.rx]="barRadius(bar)"
+          [attr.fill]="'var(' + bar.colorVariable + ')'"
+        >
+          <title>{{ bar.label }}: {{ bar.value | number: '1.0-0' }}</title>
+        </rect>
+      }
+
+      <!-- Drawn last so it sits above the bars: the whole column is the click target. -->
+      @if (interactive()) {
+        @for (category of renderedCategories(); track category.key) {
+          <rect
+            class="hit"
+            [attr.x]="category.slotStart"
+            [attr.y]="plotTop"
+            [attr.width]="category.slotWidth"
+            [attr.height]="plotHeight"
+            (click)="select(category.index)"
+          >
+            <title>{{ selectionHint() }} {{ category.label }}</title>
+          </rect>
+        }
+      }
+    </svg>
+
+    <div class="categories">
+      @for (category of renderedCategories(); track category.key) {
+        @if (interactive()) {
+          <button
+            type="button"
+            class="category clickable"
+            [attr.aria-label]="selectionHint() + ' ' + category.label"
+            (click)="select(category.index)"
+          >
+            {{ category.label }}
+          </button>
+        } @else {
+          <span class="category">{{ category.label }}</span>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- The same figures as a table, which is what a screen reader can actually read. -->
+  <table class="visually-hidden">
+    <caption>Comparativa de valor planificado, valor ganado y costo real por proyecto</caption>
+    <thead>
+      <tr>
+        <th scope="col">Proyecto</th>
+        @for (entry of series(); track entry.label) {
+          <th scope="col">{{ entry.label }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (category of renderedCategories(); track category.key; let rowIndex = $index) {
+        <tr>
+          <th scope="row">{{ category.label }}</th>
+          @for (entry of series(); track entry.label) {
+            <td>{{ entry.values[rowIndex] | number: '1.0-0' }}</td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+}
