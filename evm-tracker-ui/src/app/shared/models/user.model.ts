@@ -23,3 +23,14 @@ export interface CreateUserRequest {
 export interface AssignRoleRequest {
   role: RoleName;
 }
+
+/**
+ * Mirrors UpdateUserRequestDTO. The username is absent on purpose: it identifies the account
+ * in every audit entry, so it is not editable.
+ */
+export interface UpdateUserRequest {
+  fullName: string | null;
+  role: RoleName;
+  /** Null keeps the current password; a value resets it. */
+  password: string | null;
+}

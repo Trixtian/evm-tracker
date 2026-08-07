@@ -47,6 +47,11 @@ services:
       GESTOR_FULL_NAME: ${GESTOR_FULL_NAME:-Gestor de proyectos}
 
       DEMO_DATA_ENABLED: ${DEMO_DATA_ENABLED:-true}
+
+      # The entities store LocalDateTime, which carries no offset. Running the JVM in Bogotá
+      # makes every stored timestamp Colombian wall-clock, which is what the UI then pins
+      # with BogotaDatePipe so the browser's own timezone cannot reinterpret it.
+      TZ: ${APP_TIMEZONE:-America/Bogota}
     ports:
       - "8080:8080"
     healthcheck:

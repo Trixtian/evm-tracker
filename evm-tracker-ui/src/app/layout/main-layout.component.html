@@ -1,92 +1,149 @@
-<div class="flex min-h-screen surface-ground">
-  <!-- Fixed rail on desktop -->
-  <aside
-    class="hidden lg:flex flex-column surface-card border-right-1 surface-border"
-    style="width: 17rem; position: sticky; top: 0; height: 100vh"
-  >
-    <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
-  </aside>
+<div class="shell" [class.rail]="collapsed()" [class.drawer-open]="drawerOpen()">
+  @if (drawerOpen()) {
+    <button
+      type="button"
+      class="backdrop"
+      aria-label="Cerrar el menú"
+      (click)="closeDrawer()"
+    ></button>
+  }
 
-  <!-- Off-canvas on small screens -->
-  <p-sidebar
-    [visible]="mobileSidebarVisible()"
-    (visibleChange)="mobileSidebarVisible.set($event)"
-    position="left"
-    styleClass="w-18rem"
-  >
-    <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
-  </p-sidebar>
+  <aside class="sidebar" [attr.aria-label]="'Navegación principal'">
+    <header class="brand">
+      <a class="brand-link" routerLink="/dashboard" (click)="onNavigate()">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <rect x="3.5" y="13" width="4" height="7.5" rx="1.4" fill="currentColor" />
+            <rect x="10" y="8" width="4" height="12.5" rx="1.4" fill="currentColor" opacity="0.75" />
+            <rect x="16.5" y="3.5" width="4" height="17" rx="1.4" fill="currentColor" opacity="0.5" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">EVM Tracker</span>
+          <span class="brand-subtitle">Valor Ganado</span>
+        </span>
+      </a>
 
-  <div class="flex-1 flex flex-column min-w-0">
-    <header
-      class="surface-card border-bottom-1 surface-border px-3 md:px-4 py-3 flex align-items-center justify-content-between gap-3"
-    >
-      <div class="flex align-items-center gap-2">
-        <button
-          pButton
-          type="button"
-          icon="pi pi-bars"
-          class="p-button-text p-button-rounded lg:hidden"
-          (click)="mobileSidebarVisible.set(true)"
-          pTooltip="Abrir menú"
-        ></button>
-        <span class="text-lg font-semibold">EVM Tracker</span>
-      </div>
-
-      <div class="flex align-items-center gap-3">
-        <div class="text-right hidden sm:block">
-          <div class="font-medium line-height-2">{{ displayName() }}</div>
-          <div class="text-sm text-color-secondary line-height-2">{{ role() }}</div>
-        </div>
-        <button
-          pButton
-          type="button"
-          icon="pi pi-sign-out"
-          label="Salir"
-          class="p-button-text p-button-sm"
-          (click)="logout()"
-        ></button>
-      </div>
+      <button
+        type="button"
+        class="rail-toggle"
+        [attr.aria-label]="collapsed() ? 'Expandir el menú' : 'Plegar el menú'"
+        [attr.aria-pressed]="collapsed()"
+        (click)="toggleCollapsed()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M14.5 7.5 10 12l4.5 4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
     </header>
 
-    <main class="flex-1 p-3 md:p-4">
-      <router-outlet />
-    </main>
-  </div>
-</div>
+    <nav class="nav">
+      @for (group of groups(); track group.id) {
+        <section class="group" [class.folded]="isFolded(group.id)">
+          <button
+            type="button"
+            class="group-header"
+            [attr.aria-expanded]="!isFolded(group.id)"
+            [attr.aria-controls]="'group-' + group.id"
+            (click)="toggleGroup(group.id)"
+          >
+            <span class="group-label">{{ group.label }}</span>
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="m4 6.5 4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
 
-<ng-template #sidebarContent>
-  <div class="p-4 border-bottom-1 surface-border">
-    <a routerLink="/dashboard" class="flex align-items-center gap-3 no-underline text-color">
-      <span
-        class="flex align-items-center justify-content-center border-round-lg bg-primary"
-        style="width: 2.5rem; height: 2.5rem"
-      >
-        <i class="pi pi-chart-bar text-xl"></i>
-      </span>
-      <span class="flex flex-column">
-        <span class="font-semibold line-height-2">EVM Tracker</span>
-        <span class="text-sm text-color-secondary line-height-2">Valor Ganado</span>
-      </span>
-    </a>
-  </div>
+          <ul class="entries" [id]="'group-' + group.id">
+            @for (entry of group.entries; track entry.route) {
+              <li>
+                <a
+                  class="entry"
+                  [routerLink]="entry.route"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: false }"
+                  [attr.title]="collapsed() ? entry.label : null"
+                  (click)="onNavigate()"
+                >
+                  <span class="entry-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path [attr.d]="entry.icon" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <span class="entry-label">{{ entry.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </nav>
 
-  <nav class="p-3 flex-1 overflow-y-auto" (click)="closeMobileSidebar()">
-    <p-panelMenu [model]="menuItems()" [multiple]="true" styleClass="w-full border-none" />
-  </nav>
-
-  <div class="p-3 border-top-1 surface-border">
-    <div class="surface-100 border-round-lg p-3">
-      <div class="text-sm text-color-secondary">Sesión</div>
-      <div class="font-medium mt-1 white-space-nowrap overflow-hidden text-overflow-ellipsis">
-        {{ displayName() }}
+    <footer class="account">
+      <div class="account-card">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="account-text">
+          <span class="account-name">{{ displayName() }}</span>
+          <span class="account-role">{{ role() }}</span>
+        </span>
+        <button
+          type="button"
+          class="logout"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          (click)="logout()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M14 6.5V5.2A1.7 1.7 0 0 0 12.3 3.5H6.2A1.7 1.7 0 0 0 4.5 5.2v13.6A1.7 1.7 0 0 0 6.2 20.5h6.1a1.7 1.7 0 0 0 1.7-1.7V17.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M10.5 12h9m0 0-3-3m3 3-3 3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </div>
-      <p-tag
-        [value]="role() ?? ''"
-        [severity]="role() === 'ADMIN' ? 'danger' : 'info'"
-        [rounded]="true"
-        styleClass="mt-2"
-      />
+    </footer>
+  </aside>
+
+  <main class="content">
+    <button type="button" class="drawer-trigger" aria-label="Abrir el menú" (click)="openDrawer()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M4.5 7h15M4.5 12h15M4.5 17h15"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+
+    <!-- One place decides the readable width, so no page jumps size when you navigate. -->
+    <div class="content-inner">
+      <router-outlet />
     </div>
-  </div>
-</ng-template>
+  </main>
+</div>

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.trycore.evmtracker.common.SecurityConstants;
 import com.trycore.evmtracker.dto.request.AssignRoleRequestDTO;
 import com.trycore.evmtracker.dto.request.CreateUserRequestDTO;
+import com.trycore.evmtracker.dto.request.UpdateUserRequestDTO;
 import com.trycore.evmtracker.dto.response.ApiErrorResponseDTO;
 import com.trycore.evmtracker.dto.response.UserResponseDTO;
 import com.trycore.evmtracker.service.UserService;
@@ -42,6 +43,7 @@ public class UserController {
 
     static final String USERS_PATH = "/api/v1/admin/users";
 
+    private static final String USER_ID_PATH = "/{userId}";
     private static final String USER_ROLE_PATH = "/{userId}/role";
     private static final String USER_ID_DESCRIPTION = "Identifier of the user";
     private static final String USER_ID_EXAMPLE = "2";
@@ -82,6 +84,30 @@ public class UserController {
     })
     public UserResponseDTO create(@Valid @RequestBody CreateUserRequestDTO request) {
         return userService.create(request);
+    }
+
+    @PutMapping(value = USER_ID_PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Edit a user",
+            description = "Changes the full name, the role and optionally the password. "
+                    + "The username cannot be changed: it is the key every audit entry refers to. "
+                    + "Leaving the password empty keeps the current one.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "User updated",
+                    content = @Content(schema = @Schema(implementation = UserResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "The role is missing or the password is too short",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403",
+                    description = "The caller is not an ADMIN, or is trying to remove their own "
+                            + "administrator role",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "No user exists with that identifier",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
+    })
+    public UserResponseDTO update(
+            @Parameter(description = USER_ID_DESCRIPTION, example = USER_ID_EXAMPLE)
+            @PathVariable Long userId,
+            @Valid @RequestBody UpdateUserRequestDTO request) {
+        return userService.update(userId, request);
     }
 
     @PutMapping(value = USER_ROLE_PATH, consumes = MediaType.APPLICATION_JSON_VALUE)

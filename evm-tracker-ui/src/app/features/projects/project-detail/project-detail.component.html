@@ -31,23 +31,6 @@
             </p>
           </div>
         </div>
-        <div class="flex gap-2 flex-shrink-0">
-          <button
-            pButton
-            type="button"
-            icon="pi pi-refresh"
-            label="Actualizar"
-            class="p-button-outlined"
-            (click)="loadProject()"
-          ></button>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-plus"
-            label="Nueva actividad"
-            (click)="openCreateDialog()"
-          ></button>
-        </div>
       </div>
 
       @if (!currentProject.canManageProject) {
@@ -147,135 +130,438 @@
     }
 
     <section class="surface-card border-round-xl shadow-2 p-4">
-      <div class="flex align-items-center justify-content-between mb-3">
+      <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h2 class="m-0 text-lg font-semibold">Actividades</h2>
-        <button
-          pButton
-          type="button"
-          icon="pi pi-plus"
-          label="Nueva actividad"
-          class="p-button-sm p-button-outlined"
-          (click)="openCreateDialog()"
-        ></button>
+        <div class="flex gap-2">
+          <button
+            pButton
+            type="button"
+            icon="pi pi-refresh"
+            label="Actualizar"
+            class="p-button-sm p-button-text"
+            (click)="loadProject()"
+          ></button>
+          <button
+            pButton
+            type="button"
+            icon="pi pi-plus"
+            label="Nueva actividad"
+            class="p-button-sm"
+            (click)="openCreateDialog()"
+          ></button>
+        </div>
       </div>
 
-      <p-table
-        [value]="currentProject.activities"
-        [loading]="loading()"
-        [rowHover]="true"
-        [scrollable]="true"
-        dataKey="id"
-        styleClass="p-datatable-sm"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th style="min-width: 16rem">Actividad</th>
-            <th style="min-width: 9rem">Asignada a</th>
-            <th class="text-right">BAC</th>
-            <th class="text-right">% plan.</th>
-            <th class="text-right">% real</th>
-            <th class="text-right">PV</th>
-            <th class="text-right">EV</th>
-            <th class="text-right">AC</th>
-            <th class="text-right">CV</th>
-            <th class="text-right">SV</th>
-            <th style="min-width: 12rem">CPI</th>
-            <th style="min-width: 12rem">SPI</th>
-            <th class="text-right">EAC</th>
-            <th class="text-center" style="min-width: 8rem">Acciones</th>
-          </tr>
-        </ng-template>
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label for="filterAssignee">Responsable de la actividad</label>
+          <p-dropdown
+            inputId="filterAssignee"
+            [options]="assigneeOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="assigneeFilter"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="onAssigneeFilterChange($event)"
+            styleClass="w-full p-inputtext-sm"
+            appendTo="body"
+          />
+        </div>
 
-        <ng-template pTemplate="body" let-activity>
-          <tr>
-            <td class="font-medium">{{ activity.name }}</td>
-            <td class="text-color-secondary">{{ activity.assignedUsername ?? 'Sin asignar' }}</td>
-            <td class="text-right evm-numeric">{{ activity.budgetAtCompletion | number: '1.2-2' }}</td>
-            <td class="text-right evm-numeric">
-              {{ activity.plannedProgressPercentage | number: '1.2-2' }}%
-            </td>
-            <td class="text-right evm-numeric">
-              {{ activity.actualProgressPercentage | number: '1.2-2' }}%
-            </td>
-            <td class="text-right evm-numeric">{{ activity.metrics.plannedValue | number: '1.2-2' }}</td>
-            <td class="text-right evm-numeric">{{ activity.metrics.earnedValue | number: '1.2-2' }}</td>
-            <td class="text-right evm-numeric">{{ activity.metrics.actualCost | number: '1.2-2' }}</td>
-            <td
-              class="text-right evm-numeric"
-              [class.text-red-500]="activity.metrics.costVariance < 0"
-            >
-              {{ activity.metrics.costVariance | number: '1.2-2' }}
-            </td>
-            <td
-              class="text-right evm-numeric"
-              [class.text-red-500]="activity.metrics.scheduleVariance < 0"
-            >
-              {{ activity.metrics.scheduleVariance | number: '1.2-2' }}
-            </td>
-            <td>
+        @if (hasActiveFilters()) {
+          <button
+            pButton
+            type="button"
+            icon="pi pi-filter-slash"
+            label="Limpiar"
+            class="p-button-text p-button-sm filter-clear"
+            (click)="clearFilters()"
+          ></button>
+        }
+      </div>
+
+      <div class="table-desktop">
+  <p-table
+          [value]="visibleActivities()"
+          [loading]="loading()"
+          [rowHover]="true"
+          [scrollable]="true"
+          dataKey="id"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="min-width: 16rem">
+                <span class="th">
+                  Actividad
+                  <evm-sort-button
+                    columnLabel="Actividad"
+                    [active]="isSortedBy('name')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('name')"
+                  />
+                </span>
+              </th>
+              <th style="min-width: 10rem">
+                <span class="th">
+                  Asignada a
+                  <evm-sort-button
+                    columnLabel="Responsable"
+                    [active]="isSortedBy('assignedUsername')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('assignedUsername')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="BAC" />
+                  <evm-sort-button
+                    columnLabel="BAC"
+                    [active]="isSortedBy('budgetAtCompletion')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('budgetAtCompletion')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  % plan.
+                  <evm-sort-button
+                    columnLabel="Avance planificado"
+                    [active]="isSortedBy('plannedProgressPercentage')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('plannedProgressPercentage')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  % real
+                  <evm-sort-button
+                    columnLabel="Avance real"
+                    [active]="isSortedBy('actualProgressPercentage')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('actualProgressPercentage')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="PV" />
+                  <evm-sort-button
+                    columnLabel="PV"
+                    [active]="isSortedBy('plannedValue')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('plannedValue')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="EV" />
+                  <evm-sort-button
+                    columnLabel="EV"
+                    [active]="isSortedBy('earnedValue')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('earnedValue')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="AC" />
+                  <evm-sort-button
+                    columnLabel="AC"
+                    [active]="isSortedBy('actualCost')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('actualCost')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="CV" />
+                  <evm-sort-button
+                    columnLabel="CV"
+                    [active]="isSortedBy('costVariance')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('costVariance')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="SV" />
+                  <evm-sort-button
+                    columnLabel="SV"
+                    [active]="isSortedBy('scheduleVariance')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('scheduleVariance')"
+                  />
+                </span>
+              </th>
+              <th style="min-width: 12rem">
+                <span class="th">
+                  <evm-metric-label metric="CPI" />
+                  <evm-sort-button
+                    columnLabel="CPI"
+                    [active]="isSortedBy('costPerformanceIndex')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('costPerformanceIndex')"
+                  />
+                </span>
+              </th>
+              <th style="min-width: 12rem">
+                <span class="th">
+                  <evm-metric-label metric="SPI" />
+                  <evm-sort-button
+                    columnLabel="SPI"
+                    [active]="isSortedBy('schedulePerformanceIndex')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('schedulePerformanceIndex')"
+                  />
+                </span>
+              </th>
+              <th class="text-right">
+                <span class="th th-right">
+                  <evm-metric-label metric="EAC" />
+                  <evm-sort-button
+                    columnLabel="EAC"
+                    [active]="isSortedBy('estimateAtCompletion')"
+                    [direction]="sortDirection()"
+                    (sortRequested)="toggleSort('estimateAtCompletion')"
+                  />
+                </span>
+              </th>
+              <th class="text-center" style="min-width: 8rem">Acciones</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-activity>
+            <tr>
+              <td class="font-medium">{{ activity.name }}</td>
+              <td class="text-color-secondary">{{ activity.assignedUsername ?? 'Sin asignar' }}</td>
+              <td class="text-right evm-numeric">{{ activity.budgetAtCompletion | number: '1.2-2' }}</td>
+              <td class="text-right evm-numeric">
+                {{ activity.plannedProgressPercentage | number: '1.2-2' }}%
+              </td>
+              <td class="text-right evm-numeric">
+                {{ activity.actualProgressPercentage | number: '1.2-2' }}%
+              </td>
+              <td class="text-right evm-numeric">{{ activity.metrics.plannedValue | number: '1.2-2' }}</td>
+              <td class="text-right evm-numeric">{{ activity.metrics.earnedValue | number: '1.2-2' }}</td>
+              <td class="text-right evm-numeric">{{ activity.metrics.actualCost | number: '1.2-2' }}</td>
+              <td
+                class="text-right evm-numeric"
+                [class.text-red-500]="activity.metrics.costVariance < 0"
+              >
+                {{ activity.metrics.costVariance | number: '1.2-2' }}
+              </td>
+              <td
+                class="text-right evm-numeric"
+                [class.text-red-500]="activity.metrics.scheduleVariance < 0"
+              >
+                {{ activity.metrics.scheduleVariance | number: '1.2-2' }}
+              </td>
+              <td>
+                <evm-index-tag
+                  [index]="activity.metrics.costPerformanceIndex"
+                  [label]="activity.metrics.costPerformanceStatusLabel"
+                />
+              </td>
+              <td>
+                <evm-index-tag
+                  [index]="activity.metrics.schedulePerformanceIndex"
+                  [label]="activity.metrics.schedulePerformanceStatusLabel"
+                />
+              </td>
+              <td class="text-right evm-numeric">
+                {{ (activity.metrics.estimateAtCompletion | number: '1.2-2') ?? '—' }}
+              </td>
+              <td class="text-center white-space-nowrap">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  class="p-button-text p-button-sm p-button-rounded"
+                  pTooltip="Editar actividad"
+                  tooltipPosition="top"
+                  (click)="openEditDialog(activity)"
+                ></button>
+                <!-- Removing work changes the indicators of the project, so it stays with its owner. -->
+                @if (currentProject.canManageProject) {
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-trash"
+                    class="p-button-text p-button-sm p-button-rounded p-button-danger"
+                    pTooltip="Eliminar actividad"
+                    tooltipPosition="top"
+                    (click)="confirmDelete(activity)"
+                  ></button>
+                }
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="14">
+                <div class="flex flex-column align-items-center gap-3 p-6 text-center">
+                  <i class="pi pi-inbox text-5xl text-color-secondary"></i>
+                  @if (hasActiveFilters()) {
+                    <div>
+                      <div class="text-lg font-medium">Ninguna actividad coincide con el filtro</div>
+                      <div class="text-color-secondary mt-1">
+                        Prueba con otro responsable o quita el filtro.
+                      </div>
+                    </div>
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-filter-slash"
+                      label="Limpiar filtro"
+                      class="p-button-outlined p-button-sm"
+                      (click)="clearFilters()"
+                    ></button>
+                  } @else {
+                    <div>
+                      <div class="text-lg font-medium">Este proyecto no tiene actividades</div>
+                      <div class="text-color-secondary mt-1">
+                        Agrega la primera con su BAC, avances y costo real para calcular los indicadores.
+                      </div>
+                    </div>
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-plus"
+                      label="Nueva actividad"
+                      class="p-button-sm"
+                      (click)="openCreateDialog()"
+                    ></button>
+                  }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+    </div>
+
+      <div class="table-mobile">
+        @for (activity of visibleActivities(); track activity.id) {
+          <evm-data-card
+            [title]="activity.name"
+            [subtitle]="activity.assignedUsername ?? 'Sin asignar'"
+          >
+            <span cardBadges>
               <evm-index-tag
                 [index]="activity.metrics.costPerformanceIndex"
                 [label]="activity.metrics.costPerformanceStatusLabel"
               />
-            </td>
-            <td>
-              <evm-index-tag
-                [index]="activity.metrics.schedulePerformanceIndex"
-                [label]="activity.metrics.schedulePerformanceStatusLabel"
-              />
-            </td>
-            <td class="text-right evm-numeric">
-              {{ (activity.metrics.estimateAtCompletion | number: '1.2-2') ?? '—' }}
-            </td>
-            <td class="text-center white-space-nowrap">
+            </span>
+
+            <div class="card-field">
+              <span class="card-field-label">Responsable</span>
+              <span class="card-field-value">{{ activity.assignedUsername ?? 'Sin asignar' }}</span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="BAC" /></span>
+              <span class="card-field-value evm-numeric">
+                {{ activity.budgetAtCompletion | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label">Avance planificado / real</span>
+              <span class="card-field-value evm-numeric">
+                {{ activity.plannedProgressPercentage | number: '1.2-2' }}% /
+                {{ activity.actualProgressPercentage | number: '1.2-2' }}%
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="PV" /></span>
+              <span class="card-field-value evm-numeric">
+                {{ activity.metrics.plannedValue | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="EV" /></span>
+              <span class="card-field-value evm-numeric">
+                {{ activity.metrics.earnedValue | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="AC" /></span>
+              <span class="card-field-value evm-numeric">
+                {{ activity.metrics.actualCost | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="CV" /></span>
+              <span
+                class="card-field-value evm-numeric"
+                [class.text-red-500]="activity.metrics.costVariance < 0"
+              >
+                {{ activity.metrics.costVariance | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="SV" /></span>
+              <span
+                class="card-field-value evm-numeric"
+                [class.text-red-500]="activity.metrics.scheduleVariance < 0"
+              >
+                {{ activity.metrics.scheduleVariance | number: '1.2-2' }}
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="SPI" /></span>
+              <span class="card-field-value">
+                <evm-index-tag
+                  [index]="activity.metrics.schedulePerformanceIndex"
+                  [label]="activity.metrics.schedulePerformanceStatusLabel"
+                />
+              </span>
+            </div>
+            <div class="card-field">
+              <span class="card-field-label"><evm-metric-label metric="EAC" /></span>
+              <span class="card-field-value evm-numeric">
+                {{ (activity.metrics.estimateAtCompletion | number: '1.2-2') ?? '—' }}
+              </span>
+            </div>
+
+            <button
+              cardActions
+              pButton
+              type="button"
+              icon="pi pi-pencil"
+              label="Editar"
+              class="p-button-sm p-button-outlined"
+              (click)="openEditDialog(activity)"
+            ></button>
+            @if (currentProject.canManageProject) {
               <button
+                cardActions
                 pButton
                 type="button"
-                icon="pi pi-pencil"
-                class="p-button-text p-button-sm p-button-rounded"
-                pTooltip="Editar actividad"
-                tooltipPosition="top"
-                (click)="openEditDialog(activity)"
+                icon="pi pi-trash"
+                label="Eliminar"
+                class="p-button-sm p-button-text p-button-danger"
+                (click)="confirmDelete(activity)"
               ></button>
-              <!-- Removing work changes the indicators of the project, so it stays with its owner. -->
-              @if (currentProject.canManageProject) {
-                <button
-                  pButton
-                  type="button"
-                  icon="pi pi-trash"
-                  class="p-button-text p-button-sm p-button-rounded p-button-danger"
-                  pTooltip="Eliminar actividad"
-                  tooltipPosition="top"
-                  (click)="confirmDelete(activity)"
-                ></button>
-              }
-            </td>
-          </tr>
-        </ng-template>
+            }
+          </evm-data-card>
+        } @empty {
+          <p class="empty-note">
+            @if (hasActiveFilters()) {
+              Ninguna actividad coincide con el filtro.
+            } @else {
+              Este proyecto no tiene actividades.
+            }
+          </p>
+        }
+      </div>
 
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="14">
-              <div class="flex flex-column align-items-center gap-3 p-6 text-center">
-                <i class="pi pi-inbox text-5xl text-color-secondary"></i>
-                <div>
-                  <div class="text-lg font-medium">Este proyecto no tiene actividades</div>
-                  <div class="text-color-secondary mt-1">
-                    Agrega la primera con su BAC, avances y costo real para calcular los indicadores.
-                  </div>
-                </div>
-                <button
-                  pButton
-                  type="button"
-                  icon="pi pi-plus"
-                  label="Nueva actividad"
-                  (click)="openCreateDialog()"
-                ></button>
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
     </section>
   </div>
 } @else if (!loading()) {

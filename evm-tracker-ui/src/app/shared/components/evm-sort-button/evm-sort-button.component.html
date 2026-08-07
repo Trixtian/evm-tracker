@@ -1,0 +1,13 @@
+<button
+  type="button"
+  class="sort"
+  [class.active]="active()"
+  [attr.aria-label]="accessibleLabel()"
+  [attr.aria-sort]="ariaSort()"
+  (click)="sortRequested.emit()"
+>
+  <svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+    <path class="up" [class.lit]="ascending()" d="M6 2.5 9 6.5H3z" fill="currentColor" />
+    <path class="down" [class.lit]="descending()" d="M6 13.5 3 9.5h6z" fill="currentColor" />
+  </svg>
+</button>

@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { AppUser, AssignRoleRequest, CreateUserRequest } from '../../shared/models/user.model';
+import {
+  AppUser,
+  AssignRoleRequest,
+  CreateUserRequest,
+  UpdateUserRequest
+} from '../../shared/models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -24,6 +29,12 @@ export class UserService {
     return this.httpClient.post<AppUser>(this.adminUsersUrl, request);
   }
 
+  /** Full edit: name, role and optionally the password. */
+  update(userId: number, request: UpdateUserRequest): Observable<AppUser> {
+    return this.httpClient.put<AppUser>(`${this.adminUsersUrl}/${userId}`, request);
+  }
+
+  /** Narrow endpoint behind the inline dropdown in the table. */
   assignRole(userId: number, request: AssignRoleRequest): Observable<AppUser> {
     return this.httpClient.put<AppUser>(`${this.adminUsersUrl}/${userId}/role`, request);
   }

@@ -1,4 +1,4 @@
-import { registerLocaleData } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, LOCALE_ID } from '@angular/core';
@@ -26,6 +26,13 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     MessageService,
     ConfirmationService,
-    { provide: LOCALE_ID, useValue: 'es' }
+    { provide: LOCALE_ID, useValue: 'es' },
+    {
+      // Angular's DatePipe resolves offsets, not IANA names, so 'America/Bogota' would be
+      // ignored. Colombia sits at UTC-5 all year with no daylight saving, which makes the
+      // fixed offset both correct and stable.
+      provide: DATE_PIPE_DEFAULT_OPTIONS,
+      useValue: { timezone: '-0500', dateFormat: 'dd/MM/yyyy HH:mm' }
+    }
   ]
 };

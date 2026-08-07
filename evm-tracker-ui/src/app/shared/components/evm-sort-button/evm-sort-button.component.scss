@@ -1,0 +1,54 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.sort {
+  display: grid;
+  place-items: center;
+  /* No background and no border: the header must stay a header, not a toolbar. */
+  width: 22px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label-tertiary);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), transform var(--dur) var(--ease);
+
+  svg {
+    width: 10px;
+    height: 13px;
+  }
+
+  &:hover {
+    color: var(--label-secondary);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ios-blue);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  &.active {
+    color: var(--ios-blue);
+  }
+}
+
+/* Both arrows stay faint until one of them is the active direction. */
+.up,
+.down {
+  opacity: 0.35;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.up.lit,
+.down.lit {
+  opacity: 1;
+}

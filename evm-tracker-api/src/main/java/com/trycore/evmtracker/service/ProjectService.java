@@ -33,9 +33,9 @@ public class ProjectService {
     private static final String PROJECT_NOT_FOUND_TEMPLATE = "Project %d was not found";
     private static final String NOT_PROJECT_MANAGER_MESSAGE =
             "Only the owner of the project or an administrator can modify or delete it";
-    private static final String CREATED_DETAIL_TEMPLATE = "Created project '%s'";
-    private static final String UPDATED_DETAIL_TEMPLATE = "Updated project '%s'";
-    private static final String DELETED_DETAIL_TEMPLATE = "Deleted project '%s' and %d activity(ies)";
+    private static final String CREATED_DETAIL_TEMPLATE = "Creó el proyecto '%s'";
+    private static final String UPDATED_DETAIL_TEMPLATE = "Actualizó el proyecto '%s'";
+    private static final String DELETED_DETAIL_TEMPLATE = "Eliminó el proyecto '%s' y %d actividad(es)";
 
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;

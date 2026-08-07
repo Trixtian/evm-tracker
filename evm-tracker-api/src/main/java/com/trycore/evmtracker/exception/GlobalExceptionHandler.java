@@ -58,6 +58,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, VALIDATION_FAILED_MESSAGE, request, fieldViolations);
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleInvalidCredentials(InvalidCredentialsException exception,
+                                                                        HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, exception.getMessage(), request, null);
+    }
+
     @ExceptionHandler(ForbiddenOperationException.class)
     public ResponseEntity<ApiErrorResponseDTO> handleForbiddenOperation(ForbiddenOperationException exception,
                                                                          HttpServletRequest request) {

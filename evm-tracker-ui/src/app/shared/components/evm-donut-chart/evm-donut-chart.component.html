@@ -1,0 +1,74 @@
+@if (isEmpty()) {
+  <p class="empty">Todavía no hay proyectos que clasificar.</p>
+} @else {
+  <div class="layout">
+    <div class="ring">
+      <svg viewBox="0 0 160 160" role="img" aria-hidden="true">
+        <g transform="rotate(-90 80 80)">
+          <circle class="track" cx="80" cy="80" [attr.r]="radius" />
+          @for (segment of renderedSegments(); track segment.id) {
+            <circle
+              class="arc"
+              [class.clickable]="interactive()"
+              cx="80"
+              cy="80"
+              [attr.r]="radius"
+              [attr.stroke]="'var(' + segment.colorVariable + ')'"
+              [attr.stroke-dasharray]="segment.dashArray"
+              [attr.stroke-dashoffset]="segment.dashOffset"
+              (click)="select(segment.id)"
+            >
+              <title>{{ segment.label }}: {{ segment.value }}</title>
+            </circle>
+          }
+        </g>
+      </svg>
+
+      @if (centreValue()) {
+        <span class="centre">
+          <span class="centre-value evm-numeric">{{ centreValue() }}</span>
+          @if (centreLabel()) {
+            <span class="centre-label">{{ centreLabel() }}</span>
+          }
+        </span>
+      }
+    </div>
+
+    <ul class="legend">
+      @for (segment of renderedSegments(); track segment.id) {
+        <li>
+          @if (interactive()) {
+            <button
+              type="button"
+              class="legend-item clickable"
+              [attr.aria-label]="
+                selectionHint() + ' ' + segment.label + ': ' + segment.value + ' proyecto(s)'
+              "
+              (click)="select(segment.id)"
+            >
+              <span class="swatch" [style.background]="'var(' + segment.colorVariable + ')'"></span>
+              <span class="legend-label">{{ segment.label }}</span>
+              <span class="legend-value evm-numeric">{{ segment.value }}</span>
+              <svg class="disclosure" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path
+                  d="m6 3.5 4.5 4.5L6 12.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          } @else {
+            <span class="legend-item">
+              <span class="swatch" [style.background]="'var(' + segment.colorVariable + ')'"></span>
+              <span class="legend-label">{{ segment.label }}</span>
+              <span class="legend-value evm-numeric">{{ segment.value }}</span>
+            </span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+}

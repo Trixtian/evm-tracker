@@ -23,18 +23,24 @@ export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(request).pipe(
     catchError((response: HttpErrorResponse) => {
-      // A 401 on anything other than the login form means the stored token is no longer valid.
-      const sessionExpired =
-        response.status === HttpStatusCode.Unauthorized && !request.url.includes(LOGIN_ENDPOINT);
+      const isLoginAttempt = request.url.includes(LOGIN_ENDPOINT);
+      const isUnauthorized = response.status === HttpStatusCode.Unauthorized;
 
-      if (sessionExpired) {
+      // A rejected login belongs next to the form that produced it, not in a corner toast,
+      // and LoginComponent already renders it there. Anything else still gets a toast.
+      if (isLoginAttempt && isUnauthorized) {
+        return throwError(() => response);
+      }
+
+      // A 401 anywhere else means the stored token is no longer valid.
+      if (isUnauthorized) {
         authService.logout();
       }
 
       messageService.add({
         severity: 'error',
         summary: `Error ${response.status || ''}`.trim(),
-        detail: sessionExpired ? SESSION_EXPIRED_MESSAGE : describe(response),
+        detail: isUnauthorized ? SESSION_EXPIRED_MESSAGE : describe(response),
         life: TOAST_LIFETIME_MILLISECONDS
       });
       return throwError(() => response);

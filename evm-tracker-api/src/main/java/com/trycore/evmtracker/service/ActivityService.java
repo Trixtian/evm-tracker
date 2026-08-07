@@ -41,9 +41,9 @@ public class ActivityService {
             "You can only work on the activities assigned to you in this project";
     private static final String CANNOT_DELETE_MESSAGE =
             "Only the owner of the project or an administrator can delete an activity";
-    private static final String CREATED_DETAIL_TEMPLATE = "Created activity '%s' in project %d";
-    private static final String UPDATED_DETAIL_TEMPLATE = "Updated activity '%s' in project %d";
-    private static final String DELETED_DETAIL_TEMPLATE = "Deleted activity '%s' from project %d";
+    private static final String CREATED_DETAIL_TEMPLATE = "Creó la actividad '%s' en el proyecto %d";
+    private static final String UPDATED_DETAIL_TEMPLATE = "Actualizó la actividad '%s' en el proyecto %d";
+    private static final String DELETED_DETAIL_TEMPLATE = "Eliminó la actividad '%s' del proyecto %d";
 
     private final ActivityRepository activityRepository;
     private final UserRepository userRepository;
